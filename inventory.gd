@@ -14,6 +14,7 @@ const ITEMS={
 	"boots":["Buty",800,"Sprint zużywa o 40% mniej kondycji."],
 	"blade":["Ostrze",500,"Wzmocniona siekiera zadaje 2 obrażenia."],
 	"filter":["Filtr",250,"Nad brzegiem zbiera 2 wody. Jednorazowy."],
+	"can":["Konserwa",400,"Przywraca 100 pkt sytości."],
 	"saw":["Piła",700,"Narzędzie do amputacji. N otwiera kartę zdrowia."]
 }
 const GEAR=["pack","vest","boots","blade"]
@@ -79,9 +80,9 @@ func use(g,id):
 		"water":
 			if g.thirst>=100: return "Nie chce Ci się pić"
 			g.thirst=minf(100,g.thirst+60)
-		"food":
+		"can","food":
 			if g.hunger>=100: return "Nie czujesz głodu"
-			g.hunger=minf(100,g.hunger+65)
+			g.hunger=minf(100,g.hunger+(100 if id=="can" else 65))
 		"bandage","kit":
 			if g.hp>=100 and not bleeding: return "Nie masz ran"
 			g.hp=minf(100,g.hp+(70 if id=="kit" else 25))
@@ -132,7 +133,7 @@ func restore(data):
 	chest=data.chest
 	bleeding=data.bleeding
 
-const OFFERS={"wood":1,"scrap":3,"cloth":2,"water":2,"food":10,"bandage":3,"kit":12,"pack":7,"vest":10,"boots":5,"blade":6,"filter":3,"saw":4}
+const OFFERS={"wood":1,"scrap":3,"cloth":2,"water":2,"food":10,"bandage":3,"kit":12,"pack":7,"vest":10,"boots":5,"blade":6,"filter":3,"saw":4,"can":19}
 
 func sell(g,id):
 	if not g.can_trade(): return "Wejdź do sklepu SKL lub podejdź do obozu"

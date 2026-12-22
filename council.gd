@@ -1,0 +1,157 @@
+extends Control
+const PAPER=Color("f1efda")
+const SUB=Color("abc2bb")
+const GOLD=Color("f5c27b")
+const GREEN=Color("87d9b2")
+const BASE=Color("142427")
+const TILE=Color("213639")
+var g
+var hits=[]
+var current=0
+
+func sync():
+	visible=g.modal in [KEY_G,KEY_O,KEY_P,KEY_U]
+	if not visible: return
+	if current!=g.modal:
+		current=g.modal
+		hits.clear()
+	queue_redraw()
+
+func _gui_input(event):
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		for pair in hits:
+			if pair[0].has_point(event.position):
+				accept_event()
+				g.command(pair[1])
+				sync()
+				return
+
+func txt(x,y,s,c=PAPER,size=16,width=-1):
+	draw_string(ThemeDB.fallback_font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_LEFT,width,size,c)
+
+func btn(x,y,w,s,key,on=false):
+	var r=Rect2(x,y,w,42)
+	draw_rect(r,Color("3c5654") if r.has_point(get_local_mouse_position()) else TILE)
+	if on: draw_rect(Rect2(x,y,4,42),GREEN)
+	txt(x+13,y+27,"Esc" if key==KEY_ESCAPE else OS.get_keycode_string(key),GOLD,15)
+	txt(x+52,y+27,s,GREEN if on else PAPER,15,w-56)
+	hits.append([r,key])
+
+func face(x,y,color):
+	var p=Vector2(x,y)
+	draw_circle(p,30,Color("101c1d"))
+	draw_arc(p,26,PI*.22,PI*.78,18,Color(color),12)
+	draw_circle(p+Vector2.UP*4,14,Color("c39370"))
+	draw_arc(p+Vector2.UP*5,12,PI,TAU,18,Color(color),9)
+	draw_line(p+Vector2(-16,-9),p+Vector2(18,-9),Color(color),5)
+	for dx in [-5,5]: draw_circle(p+Vector2(dx,-3),1.6,BASE)
+
+func meter(x,y,w,f):
+	draw_rect(Rect2(x,y,w,5),Color("354a48"))
+	draw_rect(Rect2(x,y,w*clampf(f,0,1),5),GREEN)
+
+func _draw():
+	hits.clear()
+	if not g: return
+	draw_rect(Rect2(0,0,1280,720),Color("081416cc"))
+	draw_rect(Rect2(64,46,1152,618),BASE)
+	draw_rect(Rect2(64,46,1152,4),GOLD)
+	var e=g.economy.data
+	var d=g.settlement.data
+	txt(98,97,{KEY_G:"Zagroda",KEY_O:"Działki przemysłowe",KEY_P:"Księga rodu",KEY_U:"Targ graczy"}.get(current,""),PAPER,29)
+	txt(564,93,"SCHOWEK    %d drewna      /      %d racji      /      %d kapsli"%[e.wood,e.food,e.caps],GOLD)
+	btn(1065,63,121,"Wróć",KEY_ESCAPE)
+	draw_line(Vector2(98,118),Vector2(1182,118),TILE,2)
+	if current==KEY_U:
+		var n=g.net
+		txt(98,152,n.status(),GREEN,18)
+		btn(98,175,438,("Zamknij obóz" if n.opened else "Otwórz obóz dla graczy") if n.hosting() else ("Opuść obóz" if n.joined else "Dołącz do otwartego obozu"),KEY_1,n.opened)
+		btn(552,175,622,"Zmień interes   /   "+n.SHOPS[n.offer][0],KEY_2,n.offer!=0)
+		txt(98,246,"Sprzedaż ze schowka po stałej cenie. Wybierz Zamknięte, aby wstrzymać sprzedaż.",SUB)
+		if n.offer:
+			var row=n.SHOPS[n.offer]
+			txt(98,279,"Twój towar   /   %s   ×%d    •    %d kapsli za sztukę"%[g.inv.ITEMS[row[1]][0],g.inv.stored(g,row[1]),row[2]],GOLD)
+		elif n.opened: txt(98,279,"Obóz gospodarza    /    %d m    •    Mapa pod M"%g.hero.position.distance_to(n.camp_pos),GOLD)
+		else: txt(98,279,"F7   Host     /     J   Połącz z IP ze schowka     /     F9   Wyjdź     •     poza panelem",GOLD)
+		var ids=n.offers.keys()
+		ids.sort()
+		txt(98,327,"OFERTY INNYCH GRACZY    /    ZAKUP 1 SZTUKI PRZY NAMIOCIE LAN",SUB)
+		if ids.is_empty(): txt(98,383,"Brak ofert. Sprzedawca musi mieć zapasy w schowku.",PAPER,19)
+		for i in mini(7,ids.size()):
+			var r=n.offers[ids[i]]
+			var item=n.SHOPS[r[0]]
+			btn(98+(i%2)*544,350+floori(i/2.0)*53,532,"%s    /    %s ×%d    •    %d kapsli"%[item[0],g.inv.ITEMS[item[1]][0],r[1],item[2]],KEY_3+i)
+	elif current==KEY_P:
+		family()
+	elif current==KEY_G:
+		txt(98,153,"OD POLA DO SPIŻARNI     /     cykl za %d s"%ceili(20-e.time),SUB)
+		meter(575,143,601,e.time/20.0)
+		for i in 3:
+			var id=["field","pen","smokehouse"][i]
+			var row=g.village.JOBS[id]
+			var x=98+i*364
+			draw_rect(Rect2(x,178,348,192),Color("192e30"))
+			face(x+48,227,row[1])
+			txt(x+93,220,row[0],PAPER,21)
+			txt(x+93,247,row[2] if e[id] else "Brak stanowiska",SUB)
+			txt(x+20,294,["Zboże","Mięso","Racje"][i]+"    %d / 40"%[e.crops,e.meat,e.food][i],GOLD,21)
+			txt(x+20,328,["Pole daje 2 zboża na cykl","1 zboże daje 1 mięso","1 mięso i 1 drewno dają 1 rację"][i],SUB)
+			meter(x+20,348,304,[e.crops,e.meat,e.food][i]/40.0)
+			var spec=g.economy.BUILDINGS[KEY_1+i]
+			if not e[id]: btn(x,385,348,"%s  /  %d drewna"%[spec[1],spec[2]],KEY_1+i)
+			else: txt(x+16,413,spec[1]+"   /   zbudowano",GREEN)
+		btn(98,446,348,"Wędź jedną rację",KEY_4)
+		btn(462,446,348,"Jan   /   "+("Zwolnij" if e.auto else "Zatrudnij za 2 kapsle"),KEY_5,e.auto)
+		btn(826,446,348,"Sprzedaj rację za 10 kapsli",KEY_6)
+		btn(98,509,348,"Lena   /   "+("Odpoczynek" if g.job else "Zbieraj drewno"),KEY_F,g.job)
+		txt(476,535,g.economy._blocked() if g.economy._blocked()!="" else "Wędzarnia gotowa",SUB)
+		btn(826,509,348,"Przejdź do przemysłu",KEY_O)
+	elif current==KEY_O:
+		txt(98,150,g.settlement.region(),GREEN,18)
+		txt(655,150,"Ruda  %d     Metal  %d     Konserwy  %d     Stan  %d/30"%[d.ore,d.metal,g.inv.chest.get("can",0),d.condition],SUB)
+		for i in 4:
+			var id=["mine","forge","depot","cans"][i]
+			var row=g.village.JOBS[id]
+			var y=174+i*85
+			face(135,y+29,row[1])
+			txt(183,y+22,row[0]+"   /   "+row[2],PAPER,18)
+			txt(183,y+48,["1 kapsel za cykl","2 rudy i %d drewna"%g.settlement._fuel(),"3 sztuki za 15 lub 30 kapsli","1 racja i 1 metal na puszkę"][i],SUB,14)
+			if not d[id]:
+				var price=[4,5,6,5][i]
+				btn(474,y+8,394,["Kopalnia","Huta","Skład","Zakład konserw"][i]+"   /   %d drewna + %d kapsli"%[price,price],[KEY_1,KEY_2,KEY_3,KEY_C][i])
+			else:
+				var active=[d.miner,d.smith,d.contract,d.packer][i]
+				btn(474,y+8,230,("Wstrzymaj" if active else "Uruchom")+" pracę",[KEY_4,KEY_5,KEY_8,KEY_C][i],active)
+				btn(715,y+8,250,["Wydobądź ręcznie","Wytop ręcznie","Towar • "+g.settlement._product(),"Zapakuj ręcznie"][i],[KEY_M,KEY_H,KEY_7,KEY_R][i])
+				txt(982,y+34,g.village.people[id].state if g.village.people.has(id) else "Gotowe",GOLD,14,200)
+		btn(98,524,326,"Serwis za 1 złom",KEY_6)
+		btn(436,524,322,"1 metal do schowka",KEY_9)
+		txt(782,549,"Dostawy  %d   /   "%d.delivered+("%d s"%ceili(d.eta*20-d.time) if d.eta>0 else "oczekiwanie"),SUB)
+	draw_line(Vector2(98,585),Vector2(1182,585),TILE,2)
+	txt(98,627,g.toast if g.ttl>0 else "Gra lokalna wstrzymana    /    Kliknij wybraną czynność lub użyj klawisza.",GOLD,17,1076)
+
+func family():
+	var f=g.family
+	var d=f.data
+	var lines=f.panel().split("\n")
+	face(140,184,"ad7346")
+	txt(190,166,lines[0],GOLD,18)
+	txt(190,201,lines[1],PAPER,17)
+	if d.child>=0:
+		var kids=[f._selected()]+d.others
+		draw_line(Vector2(140,217),Vector2(140,249),SUB,2)
+		draw_line(Vector2(140,249),Vector2(140+kids.size()*346-230,249),SUB,2)
+		for i in kids.size():
+			var kid=kids[i]
+			var x=100+346*i
+			draw_line(Vector2(x+156,249),Vector2(x+156,267),SUB,2)
+			draw_rect(Rect2(x,267,322,76),TILE)
+			face(x+43,305,"408c83" if i==0 else "846955")
+			txt(x+89,295,f._name(kid.id)+"    %.1f lat"%kid.age,PAPER,18)
+			txt(x+89,323,("Dziedzic" if i==0 else "Dziecko")+"    /    Nauka %d/5"%kid.lessons,GREEN)
+	else: txt(100,289,"Przyjmij dziecko do rodu, aby wyznaczyć następcę.",SUB,19)
+	var titles=["Przyjmij dorosłego","Adoptuj niemowlę","Zmień dziedzica","Nauka dziedzica • 1 pkt","Oddaj władzę po 40. roku","Kronika • poprzedni wpis","Ruch +3%%  %d/5"%d.stride,"Kondycja +4%%  %d/5"%d.meta_stride,"Długowieczność +2 lata  %d/5"%d.health]
+	for i in 9:
+		btn(98+(i%3)*364,355+floori(i/3.0)*53,348,titles[i],[KEY_1,KEY_2,KEY_7,KEY_6,KEY_9,KEY_8,KEY_3,KEY_4,KEY_5][i])
+	txt(98,536,lines[7],GOLD)
+	txt(98,566,lines[6],SUB,15,1080)

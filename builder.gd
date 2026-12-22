@@ -60,6 +60,9 @@ func check():
 	for tree in g.trees:
 		if not tree.visible: continue
 		if abs(tree.position.x-p.x)<r+.15 and abs(tree.position.z-p.z)<r+.15: return "Przeszkadza drzewo"
+	if p.distance_to(g.village.market)<r+1.6: return "Stoisko kupca"
+	for plot in g.village.plots.values():
+		if plot.position.distance_to(p)<r+2: return "Działka przemysłowa"
 	for id in g.buildings:
 		if g.buildings[id].position.distance_to(p)<r+LIST[id][2]: return "Zajęty teren"
 	for wall in g.walls:

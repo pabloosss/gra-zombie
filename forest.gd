@@ -8,9 +8,14 @@ var changes={}
 var piles={}
 var falling={}
 var seed_time=0.0
+var chips=[]
 
 func setup(g):
 	game=g
+	for i in 12:
+		var chip=Art.block(g,Vector3.ZERO,Vector3(.041,.032,.093),"e9bb78" if i%2 else "b07a4d")
+		chip.hide()
+		chips.append(chip)
 	for color in COLORS:
 		var mesh=g.get_node("Batch_"+color).multimesh
 		parts.append(mesh)
@@ -31,21 +36,30 @@ func aimed():
 	return best
 
 func chop():
-	var i=aimed()
-	if i<0: return
+	hit(aimed(),game.hero)
+
+func hit(i,actor):
+	if i<0 or not game.trees[i].visible: return
+	var player=actor==game.hero
 	var id=str(i)
 	var row=changes.get(id,{"hp":4,"logs":0,"until":0.0})
-	row.hp=maxi(0,int(row.hp)-(2 if game.inv.equipped.has("blade") else 1))
+	row.hp=maxi(0,int(row.hp)-(2 if player and game.inv.equipped.has("blade") else 1))
 	changes[id]=row
-	game.impact.sound(4)
-	game.impact.freeze=.032
+	if player or actor.position.distance_to(game.hero.position)<7: game.impact.sound(4)
+	if player: game.impact.freeze=.032
+	if player or actor.position.distance_to(game.hero.position)<7:
+		for j in chips.size():
+			var chip=chips[j]
+			chip.position=game.trees[i].position+Vector3.UP*1.04+actor.basis.z*.18
+			chip.set_meta("velocity",Vector3(sin(j*2.35)*1.8,.7+(j%5)*.49,cos(j*2.35)*1.8))
+			chip.show()
 	if row.hp==0:
 		row.logs=8
 		row.until=game.clock+120.0
 		game.trees[i].hide()
-		falling[i]=[0.0,-game.hero.basis.z]
-		game.notify("Drzewo pada • zbierz drewno przy pniu")
-	else:
+		falling[i]=[0.0,-actor.basis.z]
+		if player: game.notify("Drzewo pada • zbierz drewno przy pniu")
+	elif player:
 		game.notify("Sosna   •   %d / 4"%row.hp)
 	game.save_game()
 
@@ -114,7 +128,7 @@ func regrow():
 		var p=game.trees[i].position
 		if game.base and game.base.position.distance_to(p)<3.6: continue
 		var occupied=false
-		for obj in game.walls+game.buildings.values():
+		for obj in game.walls+game.buildings.values()+game.village.plots.values():
 			if obj.position.distance_to(p)<2.6: occupied=true
 		if occupied: continue
 		game.trees[i].show()
@@ -124,6 +138,13 @@ func regrow():
 		changes.erase(str(i))
 
 func tick(dt):
+	for chip in chips:
+		if not chip.visible: continue
+		var velocity=chip.get_meta("velocity")-Vector3.UP*dt*10
+		chip.position+=velocity*dt
+		chip.rotation.x+=dt*14
+		chip.set_meta("velocity",velocity)
+		if chip.position.y<.04: chip.hide()
 	for i in falling.keys():
 		var f=falling[i]
 		f[0]+=dt
@@ -132,7 +153,7 @@ func tick(dt):
 		if t>=1:
 			settle(i)
 			falling.erase(i)
-			game.impact.sound(5)
+			if game.hero.position.distance_to(game.trees[i].position)<12: game.impact.sound(5)
 	seed_time+=dt
 	if seed_time>2:
 		seed_time=0

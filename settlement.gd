@@ -10,7 +10,7 @@ const PLOTS := {
 }
 var g
 var data: Dictionary = {
-	"mine": false, "forge": false, "depot": false,
+	"sites": {}, "cans": false, "packer": false, "packed": 0, "mine": false, "forge": false, "depot": false,
 	"miner": false, "smith": false, "contract": false, "meals": false,
 	"ore": 0, "metal": 0, "condition": 30, "time": 0.0,
 	"order": "", "eta": 0, "delivered": 0, "market": 120
@@ -34,11 +34,35 @@ func act(key: int) -> String:
 		if data[spec[0]]: return "Ta działka już pracuje dla rodu."
 		if stock.wood < spec[2] or stock.caps < spec[3]:
 			return "Potrzebujesz %d drewna w schowku i %d kapsli." % [spec[2], spec[3]]
+		if not g.village.place_plot(spec[0]): return "Brak wolnego terenu."
 		stock.wood -= spec[2]
 		stock.caps -= spec[3]
 		data[spec[0]] = true
 		return "Działka z zakładem kupiona • " + spec[1]
 	match key:
+		KEY_C:
+			if not data.cans:
+				if stock.wood<5 or stock.caps<5: return "Potrzebujesz 5 drewna w schowku i 5 kapsli."
+				if not g.village.place_plot("cans"): return "Brak miejsca."
+				stock.wood-=5
+				stock.caps-=5
+				data.cans=true
+				return "Zakład konserw gotowy."
+			data.packer=not data.packer
+			return "Iga produkuje konserwy." if data.packer else "Wstrzymano pakowanie."
+		KEY_R: return pack_can(false)
+		KEY_M:
+			if not data.mine or data.condition<1 or data.ore>=20: return "Sprawdź kopalnię, stan i zapas rudy."
+			data.ore+=1
+			data.condition-=1
+			return "Wydobyto 1 rudę."
+		KEY_H:
+			if not data.forge or data.condition<1 or data.ore<2 or data.metal>=20 or stock.wood<_fuel(): return "Sprawdź hutę, rudę, opał i stan maszyn."
+			data.ore-=2
+			data.metal+=1
+			stock.wood-=_fuel()
+			data.condition-=1
+			return "Wytopiono 1 metal."
 		KEY_4:
 			if not data.mine: return "Kup działkę z kopalnią."
 			data.miner = not data.miner
@@ -68,6 +92,24 @@ func act(key: int) -> String:
 			return "Do schowka dodano 1 złom do rzemiosła."
 	return ""
 
+func can_reason():
+	if not data.cans: return "Brak zakładu"
+	if data.metal<1: return "Brak metalu"
+	if g.economy.data.food<1: return "Brak racji"
+	if g.inv.chest.get("can",0)>=40: return "Pełny magazyn"
+	if data.packer and g.economy.data.caps<1: return "Brak wypłaty"
+	return ""
+
+func pack_can(auto):
+	var reason=can_reason()
+	if reason!="": return reason
+	if auto: g.economy.data.caps-=1
+	data.metal-=1
+	g.economy.data.food-=1
+	g.inv.chest["can"]=int(g.inv.chest.get("can",0))+1
+	data.packed+=1
+	return "Konserwa trafiła do schowka."
+
 func _product() -> String:
 	return "racje" if data.meals else "metal"
 
@@ -96,6 +138,7 @@ func _cycle(s: Dictionary) -> void:
 		data.condition -= 1
 		s.wood -= _fuel()
 		s.caps -= 1
+	if data.packer: pack_can(true)
 	# Pay only on arrival. The product and purchase budget are reserved at dispatch.
 	data.market = mini(120, int(data.market) + 2)
 	if data.eta > 0:

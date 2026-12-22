@@ -2,6 +2,8 @@ extends Node3D
 const Art=preload("res://art.gd")
 const SAVE="user://camp-v1.json"
 var hero:Node3D
+var wildlife=preload("res://wildlife.gd").new()
+var village=preload("res://village.gd").new()
 var worker:Node3D
 var base:Node3D
 var cam=Camera3D.new()
@@ -16,6 +18,7 @@ var economy=preload("res://economy.gd").new()
 var family=preload("res://family.gd").new()
 var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
+var council=preload("res://council.gd").new()
 var info=Label.new()
 var modal=0
 var toast=""
@@ -61,6 +64,7 @@ var wave=35.0
 var axe:Node3D
 var writer=preload("res://save_writer.gd").new()
 var save_path=SAVE
+var showcase=false
 var builder=preload("res://builder.gd").new()
 var impact=preload("res://impact.gd").new()
 var pending=false
@@ -78,7 +82,7 @@ var wound="ręka"
 var gun:Node3D
 var gun_tpp:Node3D
 var sun=DirectionalLight3D.new()
-var low=true
+var low=false
 var noise_timer=0.0
 var safe=35.0
 var banner=Label.new()
@@ -94,13 +98,15 @@ func _ready():
 	settlement.setup(self)
 	add_child(atlas)
 	atlas.world=self
-	atlas.position=Vector2(380,98)
+	atlas.position=Vector2(263,95)
 	atlas.visible=false
 	seed(1407)
 	Art.landscape(self)
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-52,-35,0)
-	sun.shadow_enabled=false
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=27
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("dfecff")
@@ -158,6 +164,8 @@ func _ready():
 	forest.setup(self)
 	treatment.setup(self)
 	district.setup(self)
+	village.setup(self)
+	wildlife.setup(self)
 	for label in [hud,hint,info,banner,perf]:
 		add_child(label)
 		var bg=StyleBoxFlat.new()
@@ -179,11 +187,17 @@ func _ready():
 	info.position=Vector2(150,106)
 	info.add_theme_font_size_override("font_size",17)
 	info.visible=false
+	add_child(council)
+	council.g=self
+	council.size=Vector2(1280,720)
+	council.hide()
 	add_child(pack_ui)
 	pack_ui.game=self
 	pack_ui.size=Vector2(1280,720)
 	pack_ui.visible=false
-	restore()
+	showcase=get_tree().get_meta("village_demo",false)
+	if showcase: preload("res://showcase.gd").populate(self)
+	else: restore()
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -204,14 +218,16 @@ func build(p:Vector3):
 	base.get_child(1).position.z=-1.6
 	worker=Art.person(self,"419fa4")
 	worker.position=p+Vector3.RIGHT*2
+	village.camp()
 
 func save_game():
+	if showcase: return
 	autosave=0
 	var p=base.position if base else Vector3.ZERO
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y])
-	writer.submit(save_path,JSON.stringify({"version":7,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"version":8,"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -231,6 +247,7 @@ func restore():
 	hero.position=Vector3(a[9],0,a[10])
 	if district.blocked(hero.position): hero.position.z+=3
 	if record is Dictionary:
+		cargo=record.get("cargo",false)
 		record_stats.merge(record.get("record_stats",{}),true)
 		economy.data.merge(record.economy,true)
 		settlement.data.merge(record.get("settlement",{}),true)
@@ -278,6 +295,8 @@ func restore():
 		clock+=elapsed
 		if elapsed>60: notify("Powrót po %d min  •  Wiek i produkcja zaktualizowane"%int(elapsed/60))
 		refresh_buildings()
+		for id in ["mine","forge","depot","cans"]:
+			if base and settlement.data[id]: village.place_plot(id)
 		forest.restore(record.get("forest",{}))
 		save_game()
 
@@ -288,7 +307,10 @@ func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and hero: save_game()
 
 func can_trade():
-	return near_base() or district.site(hero.position)==1
+	return near_base() or district.site(hero.position)==1 or hero.position.distance_to(village.market)<3
+
+func near_doctor():
+	return near_base() or hero.position.distance_to(village.people.doctor.body.position)<3
 
 func near_base():
 	return base and hero.position.distance_to(base.position)<3.8
@@ -296,7 +318,7 @@ func near_base():
 func nearest_tree(p:Vector3)->Node3D:
 	var best:Node3D
 	for t in trees:
-		if not t.visible: continue
+		if not t.visible or district.blocked(t.position): continue
 		if not best or p.distance_squared_to(t.position)<p.distance_squared_to(best.position): best=t
 	return best
 
@@ -334,6 +356,18 @@ func refresh_buildings():
 			buildings[k]=Structures.build(self,k,p)
 
 func command(key):
+	if key==KEY_F4:
+		if net._peer:
+			notify("F9 • Najpierw rozłącz LAN")
+			return
+		save_game()
+		writer.finish()
+		get_tree().set_meta("village_demo",not showcase)
+		get_tree().reload_current_scene()
+		return
+	if showcase and key in [KEY_F7,KEY_J]:
+		notify("LAN dostępny w zwykłej grze • F4")
+		return
 	if dead:
 		if key==KEY_R:
 			dead=false
@@ -384,8 +418,17 @@ func command(key):
 		modal=0
 		pack_ui.hide()
 		return
-	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H,KEY_O]:
-		if key==KEY_G and not near_base():
+	if modal==KEY_G and key==KEY_F:
+		job=not job
+		notify("Lena • Ścinanie drzew" if job else "Lena • Odpoczynek")
+		save_game()
+		return
+	if modal==KEY_O and key in [KEY_C,KEY_R,KEY_M,KEY_H]:
+		notify(settlement.act(key))
+		save_game()
+		return
+	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H,KEY_O,KEY_U]:
+		if key==KEY_G and not near_base() and village.closest() not in ["field","pen","smokehouse"]:
 			notify("Podejdź do obozu. Budowa obozu wymaga 6 drewna.")
 			return
 		modal=0 if modal==key else key
@@ -396,7 +439,7 @@ func command(key):
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		else:
 			pack_ui.hide()
-			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if modal in [KEY_G,KEY_P,KEY_O,KEY_U] else Input.MOUSE_MODE_CAPTURED
 		return
 	if modal in [0,KEY_I] and key>=KEY_1 and key<=KEY_4:
 		var id=["water","food","bandage","kit"][key-KEY_1]
@@ -410,6 +453,7 @@ func command(key):
 	if modal:
 		if key>=KEY_1 and key<=KEY_9:
 			match modal:
+				KEY_U: notify(net.action(key))
 				KEY_G:
 					if key<=KEY_3:
 						var id=economy.BUILDINGS[key][0]
@@ -427,7 +471,17 @@ func command(key):
 			save_game()
 		return
 	match key:
-		KEY_E: forest.collect()
+		KEY_E:
+			if forest.nearby()>=0: forest.collect()
+			else:
+				var person=village.closest()
+				match person:
+					"shop": command(KEY_K)
+					"doctor": command(KEY_N)
+					"wood": command(KEY_F)
+					"field","pen","smokehouse": command(KEY_G)
+					"mine","forge","depot","cans": command(KEY_O)
+					_: notify("Podejdź do drewna lub mieszkańca.")
 		KEY_V:
 			view=1 if view==2 else 2
 			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -470,7 +524,10 @@ func command(key):
 					return
 			notify("Podejdź do wraku. Zapasy odnawiają się co 120 s.")
 		KEY_F:
-			if near_base(): job=not job
+			if near_base() or (worker and worker.position.distance_to(hero.position)<2.7):
+				job=not job
+				notify("Lena • Ścinanie drzew" if job else "Lena • Odpoczynek")
+			else: notify("Podejdź do Leny lub obozu")
 		KEY_Q:
 			if near_base():
 				stash+=wood
@@ -502,19 +559,8 @@ func walk(actor:Node3D,target:Vector3,step:float):
 	actor.position=actor.position.move_toward(target,step)
 
 func work(dt):
-	if not job or stash>=100: return
-	var tree=nearest_tree(base.position) if not cargo else null
-	if not cargo and not tree: return
-	var goal=base.to_global(Vector3.RIGHT*2) if cargo else tree.position
-	walk(worker,district.steer(worker,goal),dt*2.6)
-	if worker.position.distance_to(goal)<.3:
-		harvest+=dt
-		if harvest>=1.8:
-			harvest=0
-			if cargo:
-				stash+=1
-				save_game()
-			cargo=not cargo
+	forest.tick(dt)
+	village.tick(dt)
 
 func heal_successor():
 	record_stats={"kills":0,"shots":0,"distance":0.0,"seconds":0.0}
@@ -531,7 +577,7 @@ func start_procedure(method):
 	var duration=2.0 if method=="doctor" else 4.0
 	if bite<=duration: return "Za późno na ten zabieg"
 	if method=="doctor":
-		if not near_base() or economy.data.caps<8: return "Medyk wymaga obozu i 8 kapsli"
+		if not near_doctor() or economy.data.caps<8: return "Podejdź do Ady lub obozu z 8 kapslami"
 	elif method!="saw" and (method not in ["kit","bandage"] or not inv.count(method)):
 		return "Brakuje wybranego wyposażenia"
 	command(KEY_ESCAPE)
@@ -561,8 +607,8 @@ func treatment_tick(dt):
 	save_game()
 
 func medical(key):
-	if not near_base():
-		notify("Podejdź do obozu")
+	if not near_doctor():
+		notify("Podejdź do Ady lub obozu")
 		return
 	if key==KEY_1:
 		if inv.bleeding:
@@ -607,6 +653,7 @@ func shoot():
 		if clear_path(hero.position,z.position) and clear_path(cam.position,z.position):
 			victim=z
 			nearest=distance
+	if wildlife.target(true,nearest): return
 	if victim: strike(victim,2,true)
 
 func infected(z):
@@ -633,7 +680,7 @@ func melee():
 			victim=z
 			radius=dist
 	if victim: strike(victim,2 if inv.equipped.has("blade") else 1,false)
-	else: forest.chop()
+	elif not wildlife.target(false,radius): forest.chop()
 
 func fight(dt):
 	noise_timer=maxf(0,noise_timer-dt)
@@ -699,7 +746,6 @@ func _physics_process(dt):
 			update_view()
 			return
 		clock+=dt
-		forest.tick(dt)
 		family.tick(dt)
 		if base:
 			economy.tick(dt)
@@ -731,6 +777,7 @@ func _physics_process(dt):
 		hero.rotation.y=yaw
 		cooldown-=dt
 		work(dt)
+		wildlife.tick(dt)
 		if safe>0:
 			safe=maxf(0,safe-dt)
 			if builder.kind=="" and (buffer>0 or Input.is_key_pressed(KEY_SPACE) or (not held and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))): safe=0
@@ -797,18 +844,29 @@ func update_view():
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
 	sights.queue_redraw()
+	if procedure>0: hint.hide()
+	else: hint.show()
 	var hour=fmod(8+clock/75,24)
-	cam.environment.ambient_light_energy=.55 if hour>=6 and hour<21 else .28
+	var daylight=clampf(minf(hour-5,21-hour)/2.0,0,1)
+	cam.environment.ambient_light_energy=.27+.28*daylight
+	sun.light_energy=.16+daylight*1.04
+	sun.rotation_degrees=Vector3(-19-38*sin(PI*clampf((hour-5)/16,0,1)), -127+(hour-8)*9,0)
+	cam.environment.fog_light_color=Color("414959").lerp(Color("b8b7a5"),daylight)
 	hud.text=" %02d:%02d    /    %s     •     Drewno %d     Obóz %d     Kapsle %d "%[int(hour),int(fmod(hour,1)*60),"FPP" if first else "TPP",wood,stash,economy.data.caps]
 	if sidearm: hud.text+="   /   %s  %d + %d"%["Pistolet" if firing else "Siekiera",magazine,reserve]
-	if safe>0 and not dead: hud.text+="   •   Osłona %d s"%ceili(safe)
+	if showcase: hud.text+="   •   POKAZ   /   F4 Powrót"
+	elif safe>0 and not dead: hud.text+="   •   Osłona %d s"%ceili(safe)
 	hint.position=Vector2(22,614) if modal or dead else Vector2(382,649)
-	var task="LPM  Ścinaj sosny   •   E  Zbierz drewno   •   B  Obóz (6)"
+	var task="Sosna z lewej   •   LPM  Ścinaj   •   E  Zbierz   •   B  Obóz (6)" if wood<6 else "B   Zbuduj obóz   /   6 drewna"
 	if base:
 		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]
 		if near_base(): task="F  Lena (%s)     Q  Odłóż drewno     T  Pobierz     G  Produkcja"%("drwal" if job else "czeka")
+	if hero.position.distance_to(village.market)<3: task="Nina  •  K  Kup lub sprzedaj"
+	if hero.position.distance_to(village.people.doctor.body.position)<3: task="Ada  •  N  Leczenie i protezy"
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if not firing and forest.aimed()>=0: task="Sosna   •   Przytrzymaj LPM, aby ściąć"
+	var resident=village.closest()
+	if resident!="": task="E   "+village.JOBS[resident][0]+"   /   "+("Zmień pracę" if resident=="wood" else village.JOBS[resident][2])
 	if forest.nearby()>=0: task="E   Zbierz drewno przy pniu"
 	if ttl>0: task=toast
 	for i in cars.size():
@@ -821,7 +879,7 @@ func update_view():
 		task=district.NAMES[loc]+("   •   L   Otwórz skrzynię" if left<=0 else "   •   Zapasy za %d s"%ceili(left))
 	if loc==1 and ttl<=0: task="K   Handel • kup i sprzedaj     L   Przeszukaj sklep"
 	if Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and not modal: task="Esc   Wróć do sterowania"
-	hint.text=task+"\nLPM  Atak    V  Kamera    I  Plecak    B  Buduj    K  Sklep    M  Mapa    H  Pomoc"
+	hint.text=task+"\nLPM  Atak    V  Kamera    I  Plecak    B  Buduj    K  Sklep    M  Mapa    F4  Pokaz    H  Pomoc"
 	if builder.kind!="":
 		builder.update()
 		var row=builder.LIST[builder.kind]
@@ -829,20 +887,25 @@ func update_view():
 	if dead: hint.text="ŚMIERĆ    /    Plecak utracony, schowek ocalał.
 R  Następca lub nowa postać"
 	atlas.visible=modal==KEY_M
-	info.visible=modal!=0 and not atlas.visible and modal!=KEY_I
+	council.sync()
+	info.visible=modal==KEY_H
 	match modal:
-		KEY_O: info.text=settlement.panel()
-		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nLPM   Ścinaj      E   Zbierz      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     F4   Osada pokazowa     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nLPM   Ścinaj      E   Zbierz      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nTab   Widok osady      U   Targ LAN      F7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
 		KEY_M:
 			atlas.queue_redraw()
 			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
 MED  Ambulatorium    SKL  Sklep    POL  Posterunek.     M  Powrót"
-		KEY_G: info.text=economy.panel()
-		KEY_P: info.text=family.panel()
-	if modal and modal!=KEY_I:
+	if modal==KEY_H:
 		info.text+="\n\nPAUZA LOKALNA    /    Esc  Wróć do gry"
-	if modal and ttl>0: hint.text=toast+"\nEsc  Powrót do gry"
+	if modal and ttl>0 and not council.visible: hint.text=toast+"\nEsc  Powrót do gry"
 	if modal and bite>0: hint.text="N   Zdrowie i leczenie"
+	if not modal and not dead and procedure<=0 and builder.kind=="" and Input.is_key_pressed(KEY_TAB):
+		var focus=base.position if base else hero.position
+		hero.show()
+		grip.hide()
+		cam.position=focus+Vector3(0,16,10)
+		cam.look_at(focus)
+		hint.text="Widok osady    /    Puść Tab, aby wrócić"
 
 func direction():
 	var d=(base.position-hero.position).rotated(Vector3.UP,-yaw)
@@ -859,6 +922,9 @@ func obstructed(p:Vector3):
 		if t.visible and absf(p.x-t.position.x)<.42 and absf(p.z-t.position.z)<.42: return true
 	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
 		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35 and p.y<4: return true
-	if base and p.distance_to(base.position+Vector3(0,1,-1.6))<1.46: return true
+	for site in village.plots.values():
+		var local=p-site.position
+		if absf(local.x)<1.78 and absf(local.z)<1.72 and local.y<2.66: return true
+	if base and p.distance_to(base.to_global(Vector3(0,1,-1.6)))<1.46: return true
 	if buildings.has("smokehouse") and p.distance_to(buildings.smokehouse.position+Vector3.UP)<1.76: return true
 	return false

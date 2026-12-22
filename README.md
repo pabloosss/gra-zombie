@@ -1,6 +1,12 @@
-# Dorzecze · prototyp 0.8
+# Dorzecze · prototyp 0.9
 
-Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny podgląd obecności graczy przez LAN.
+Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
+
+**F4 otwiera osadę pokazową** z dziesięcioma NPC na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Podejdź do pracownika i naciśnij E. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
+
+![Osada pokazowa w Dorzeczu](docs/osada.jpg)
+
+*Render geometrii osady w Blenderze. Godot ma własne oświetlenie, efekty, roślinność, napisy i interfejs.*
 
 ## Uruchomienie
 
@@ -14,7 +20,7 @@ Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → proje
 
 ## Pierwsze minuty
 
-Nowy start daje 35 sekund osłony przed atakiem. Atak kończy osłonę. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Domyślnie są wyłączone.
+Nowy start daje 35 sekund osłony przed atakiem. Atak kończy osłonę. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Nowa gra ma włączone cienie. Starszy zapis zachowuje poprzednie ustawienie.
 
 Na północy mapy są trzy otwarte budynki. Wejdź od południa i naciśnij L. MED daje leki, SKL prowiant, a POL pistolet i 12 nabojów. Po 180 s można wrócić po zapasy. Z zmienia broń, R ładuje magazynek (8), LPM strzela w kierunku celownika. Strzały przyciągają dalsze zombie w świecie gospodarza. Pistolet i amunicja są osobnym wyposażeniem postaci i przepadają przy śmierci.
 
@@ -24,7 +30,11 @@ W obozie przyciski w N pozwalają zamówić protezę za 3 złomu i 2 drewna lub 
 
 ## Osada i rodzina
 
-O otwiera działki. Najpierw sprzedaj kilka racji w G, dołóż drewno do schowka i odłóż kapsle na pensje. Kup kopalnię, hutę i skład (1–3), wyznacz pracowników (4–5), serwisuj urządzenia (6), wybierz ładunek (7) i włącz kontrakt (8). Klawisz 9 przekazuje metal do schowka jako złom. Konwoje i działki są symulowane w panelu. Obóz na północy zwiększa wydobycie, brzeg pozwala hucie działać bez opału, a dolina zwiększa plony.
+O otwiera działki. Najpierw sprzedaj kilka racji w G, dołóż drewno do schowka i odłóż kapsle na pensje. Kup kopalnię, hutę i skład (1–3), wyznacz pracowników (4–5), serwisuj urządzenia (6), wybierz ładunek (7) i włącz kontrakt (8). Klawisz 9 przekazuje metal do schowka jako złom. Działki mają stałe położenie po zakupie, widoczne na mapie. Roman wyrusza z ładunkiem w kierunku straganu. Rozliczenie transportu następuje po trzech cyklach, niezależnie od animacji. Obóz na północy zwiększa wydobycie, brzeg pozwala hucie działać bez opału, a dolina zwiększa plony.
+
+W panelu O użyj M do ręcznego wydobycia i H do wytopu. C kupuje zakład konserw za 5 drewna i 5 kapsli, kolejne C włącza lub wyłącza pracę Igi za 1 kapsel od puszki. R pakuje ręcznie. Jedna racja i jeden metal dają jedną konserwę w schowku. Przenieś ją do torby, żeby zjeść lub sprzedać. Na południu żyją jelenie. Polowanie daje do 3 mięsa w spiżarni. Zwierzyna odnawia się po 120 sekundach rozgrywki lub po ponownym wejściu.
+
+Lena ścina sosny i zanosi drewno z ziemi do obozu. Maja pracuje na polu, Leon przy kurniku, Jan w wędzarni. Ola i Igor obsługują kopalnię i hutę. Nina handluje przy SKL, Ada leczy przy MED. Przy obozie nad wodą kręci się koło młyńskie, a huta działa bez opału. Północ ma pierwszeństwo przed premią brzegu. Poza Leną produkcja zależy od zegara, zasobów i przydziałów. Ruch modeli ilustruje cykl i nie decyduje o przyznaniu surowców.
 
 P pozwala przyjąć do trójki dzieci, wybrać następcę (7), przeglądać kronikę (8) i oddać władzę dorosłemu potomkowi od 40 roku życia (9). Starsza postać traci sprawność. Rodzeństwo pozostaje w historii rodziny.
 
@@ -57,13 +67,15 @@ Otwarte panele zatrzymują lokalną symulację. Zamknij je, żeby ruszyły zegar
 
 ## Sieć testowa
 
-Na dwóch komputerach w zaufanej sieci lokalnej uruchom tę samą wersję. Gospodarz wciska F7 (UDP 27841). Gość kopiuje sam adres IP gospodarza i w grze wciska J. F9 rozłącza. Panele muszą być zamknięte. Do 8 osób widzi nawzajem swoje niebieskie postacie i ich zniknięcie po śmierci. Gospodarz steruje wspólnymi zombie, ich zdrowiem i przyjmuje trafienia. Po rozłączeniu wracają lokalne zombie. Ekwipunek, obrażenia gracza, budowa, zapasy, czas i produkcja pozostają lokalne. Panele nie zatrzymują przeciwników innych graczy. Brak uwierzytelnienia. Nie wystawiaj portu w internecie.
+W U gospodarz otwiera lub zamyka swój obóz klawiszem 1. Gość wybiera 1, aby dołączyć bez dodatkowej akceptacji. Otwarty namiot LAN widać na mapie. W promieniu 5 m od niego klawisz 2 zmienia wystawiany towar z własnego schowka. Dostępne są drewno, racje, apteczki, ostrza i konserwy. Wybierz Zamknięte, aby wstrzymać sprzedaż. Klawisze 3–9 kupują jedną sztukę od gracza. Wybór interesu i członkostwo dotyczą bieżącej sesji. Medyk i kowal są sprzedawcami specjalistycznego towaru. Bezpośrednie usługi między graczami pozostają poza prototypem.
+
+Na dwóch komputerach w zaufanej sieci lokalnej uruchom tę samą wersję. Gospodarz wciska F7 (UDP 27841). Gość kopiuje sam adres IP gospodarza i w grze wciska J. F9 rozłącza. Panele muszą być zamknięte. Do 8 osób widzi nawzajem swoje niebieskie postacie i ich zniknięcie po śmierci. Gospodarz steruje wspólnymi zombie, ich zdrowiem i przyjmuje trafienia. Po rozłączeniu wracają lokalne zombie. Poza transakcjami i widokiem otwartego namiotu ekwipunek, obrażenia gracza, budowa, NPC, zapasy, czas i produkcja pozostają lokalne. Zapisy stron są niezależne. Awaria połączenia podczas rozliczenia może rozdzielić płatność i dostawę. Panele nie zatrzymują przeciwników innych graczy. Brak uwierzytelnienia. Nie wystawiaj portu w internecie.
 
 ## Zapis i ograniczenia
 
 Gra czyta także starsze zapisy. Przed aktualizacją zachowaj kopię user://camp-v1.json, bo po zapisaniu starszy prototyp nie odczyta nowego formatu. Zapis w tle co 10 s gry, przy interakcjach i zwykłym zamknięciu. Po powrocie gra oblicza starzenie, punkty i ograniczoną produkcję według lokalnego zegara. Lena offline dodaje średnio 1 drewno na 10 s do 100 sztuk. Następnie produkcja rozlicza zapas. Nie ma walki, głodu ani postępu infekcji poza grą. Po śmierci czas rodu czeka na R. Przeciwnicy i kurs Leny resetują się przy uruchomieniu. Stan wysyłek z działek jest zapisywany.
 
-Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji nadal nie ma kolizji. W ciasnych miejscach kamera TPP zbliża się do oczu postaci. B otwiera wybór budynku, R obraca, LPM lub Enter zatwierdza, PPM albo Esc anuluje. C otwiera podgląd palisady. Przy namiocie budowa korzysta również z drewna ze schowka. Jeden obóz, jedno pole, jeden kurnik i jedna wędzarnia na zapis. Palisady można powtarzać. Jan jest symulowany w panelu. Opiekun dziecka to status. Rany obejmują lewą rękę, lewą nogę i tułów. Brak trwałego serwera MMO.
+Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji nadal nie ma kolizji. W ciasnych miejscach kamera TPP zbliża się do oczu postaci. B otwiera wybór budynku, R obraca, LPM lub Enter zatwierdza, PPM albo Esc anuluje. C otwiera podgląd palisady. Przy namiocie budowa korzysta również z drewna ze schowka. Jeden obóz, jedno pole, jeden kurnik i jedna wędzarnia na zapis. Palisady można powtarzać. Opiekun dziecka to status. Rany obejmują lewą rękę, lewą nogę i tułów. Brak trwałego serwera MMO.
 
 ## Dalszy kierunek
 
@@ -73,6 +85,8 @@ Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji na
 - Genealogia, choroby, protezy, hordy i obrona osad.
 
 ## Test
+
+Sprawdź też `godot --headless --script test_village.gd`, `godot --headless --script test_showcase.gd` i `godot --headless --script test_forest.gd`. Test wymiany uruchom w dwóch terminalach jak test LAN poniżej, zamieniając nazwę skryptu na `test_trade.gd`.
 
 Zakupy, sprzedaż, budowę i zamach sprawdza `godot --headless --script test_shop.gd --quit-after 60`.
 
