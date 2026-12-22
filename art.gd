@@ -1,8 +1,48 @@
 extends RefCounted
 
+static var shared_meshes={}
+static var materials={}
+static var batches={}
+
+static func material(color):
+	if not materials.has(color):
+		var mat=StandardMaterial3D.new()
+		mat.albedo_color=Color(color)
+		materials[color]=mat
+	return materials[color]
+
+static func instance_at(pos:Vector3,size:Vector3,color:String,cone=false):
+	if not batches.has(color): batches[color]=[cone,[]]
+	batches[color][1].append(Transform3D(Basis.from_scale(size),pos))
+
+static func flush(root):
+	for color in batches:
+		var list=batches[color]
+		var mm=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		if list[0]:
+			var cone=CylinderMesh.new()
+			cone.radial_segments=7
+			cone.top_radius=0
+			cone.bottom_radius=.5
+			cone.height=1
+			mm.mesh=cone
+		else: mm.mesh=BoxMesh.new()
+		mm.instance_count=list[1].size()
+		for i in mm.instance_count: mm.set_instance_transform(i,list[1][i])
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=mm
+		node.material_override=material(color)
+		if color in ["c4bc65","536936","aab461","253d37","425555"]:
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(node)
+	batches.clear()
+
 static func block(root:Node3D, pos:Vector3, size:Vector3, color:String, cone=false) -> MeshInstance3D:
 	var m=MeshInstance3D.new()
-	if cone:
+	if shared_meshes.has(size) and not cone:
+		m.mesh=shared_meshes[size]
+	elif cone:
 		var shape=CylinderMesh.new()
 		shape.top_radius=0
 		shape.bottom_radius=size.x/2
@@ -13,9 +53,8 @@ static func block(root:Node3D, pos:Vector3, size:Vector3, color:String, cone=fal
 		var shape=BoxMesh.new()
 		shape.size=size
 		m.mesh=shape
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color(color)
-	m.material_override=mat
+		shared_meshes[size]=shape
+	m.material_override=material(color)
 	root.add_child(m)
 	m.position=pos
 	return m
@@ -29,11 +68,16 @@ static func joint(parent:Node3D,pos:Vector3,id:String)->Node3D:
 
 static func oval(root:Node3D,pos:Vector3,size:Vector3,tint:String):
 	var obj=block(root,pos,Vector3.ONE,tint)
+	if shared_meshes.has("oval"):
+		obj.mesh=shared_meshes.oval
+		obj.scale=size
+		return obj
 	var sphere=SphereMesh.new()
 	sphere.radial_segments=9
 	sphere.rings=4
 	sphere.height=1
 	sphere.radius=.5
+	shared_meshes.oval=sphere
 	obj.mesh=sphere
 	obj.scale=size
 	return obj
@@ -112,8 +156,10 @@ static func camp(root:Node3D):
 static func landscape(root:Node3D):
 	var ground=block(root,Vector3.DOWN*.22,Vector3(52,.4,52),"696f46")
 	var tex=NoiseTexture2D.new()
+	tex.width=128
+	tex.height=128
 	var noise=FastNoiseLite.new()
-	noise.frequency=.026
+	noise.frequency=.104
 	tex.noise=noise
 	tex.color_ramp=Gradient.new()
 	tex.color_ramp.add_point(.33,Color("8b8055"))
@@ -121,6 +167,7 @@ static func landscape(root:Node3D):
 	tex.color_ramp.set_color(0,Color("524834"))
 	tex.color_ramp.set_color(3,Color("455335"))
 	tex.color_ramp.offsets=PackedFloat32Array([0,.33,.51,1])
+	ground.material_override=ground.material_override.duplicate()
 	ground.material_override.albedo_color=Color.WHITE
 	ground.material_override.albedo_texture=tex
 	block(root,Vector3(0,0,-6),Vector3(52,.025,3),"656260")
@@ -130,7 +177,7 @@ static func landscape(root:Node3D):
 	for i in 550:
 		var p=Vector3(randf_range(-25,25),.06,randf_range(-25,25))
 		if abs(p.z+6)<1.6: continue
-		block(root,p,Vector3(.13,randf_range(.12,.38),.12),["c4bc65","536936","aab461"].pick_random())
+		instance_at(p,Vector3(.13,randf_range(.12,.38),.12),["c4bc65","536936","aab461"].pick_random())
 	for p in [Vector3(-10,0,-9),Vector3(14,0,-3)]:
 		block(root,p+Vector3.UP*.43,Vector3(3.6,.68,1.55),"923e32")
 		block(root,p+Vector3.UP*.98,Vector3(1.95,.65,1.44),"394d51")
@@ -142,21 +189,27 @@ static func outskirts(root:Node3D):
 	for i in 38:
 		var angle=TAU*i/38
 		var p=Vector3(cos(angle),0,sin(angle))*randf_range(49,72)
-		block(root,p,Vector3(38,randf_range(9,24),38),"425555",true)
+		instance_at(p,Vector3(38,randf_range(9,24),38),"425555",true)
 	for i in 110:
 		var angle=TAU*i/110
 		var p=Vector3(cos(angle),0,sin(angle))*randf_range(38,46)
-		block(root,p,Vector3(5,randf_range(7,15),5),"253d37",true)
+		instance_at(p,Vector3(5,randf_range(7,15),5),"253d37",true)
 	for x in [-19,-6,9,20]:
 		block(root,Vector3(x,3,-8),Vector3(.18,6,.18),"53453c")
 		block(root,Vector3(x,5.63,-8),Vector3(.2,.18,2.4),"483d34")
 		for z in [-9,-7]:
 			block(root,Vector3(x,5.8,z),Vector3(.15,.25,.15),"889697")
 	for p in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
-		block(root,p+Vector3.UP*1.52,Vector3(6,3,4),"a28061")
 		for side in [-1,1]:
 			block(root,p+Vector3(0,3.54,side*1.17),Vector3(6.6,.24,2.86),"533f37").rotation.x=side*.51
 			block(root,p+Vector3(1.86*side,1.69,2.02),Vector3(1.26,1.22,.11),"243439")
 			block(root,p+Vector3(1.86*side,1.69,2.11),Vector3(1.54,.18,.06),"73533e").rotation.z=.34*side
-		block(root,p+Vector3(0,1.1,2.03),Vector3(1.18,2.24,.15),"40342d")
 		block(root,p+Vector3(1.7,4.2,-.63),Vector3(.48,2,.56),"79483a")
+
+static func pistol(parent:Node3D):
+	var gun=joint(parent,Vector3.ZERO,"Sidearm")
+	block(gun,Vector3(0,.068,-.077),Vector3(.066,.082,.268),"33393c")
+	block(gun,Vector3(0,.1,-.077),Vector3(.065,.037,.27),"66717a")
+	block(gun,Vector3(0,-.013,0),Vector3(.055,.175,.08),"242628").rotation.x=-.22
+	block(gun,Vector3(0,.126,-.17),Vector3(.011,.013,.024),"e3b571")
+	return gun

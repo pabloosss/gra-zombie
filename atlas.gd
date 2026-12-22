@@ -19,3 +19,7 @@ func _draw():
 	for wall in world.walls:
 		draw_circle(point(wall.position),5,Color("cdab85"))
 	draw_circle(point(world.hero.position),6,Color("ffdc6b"))
+	for i in world.district.HOUSES.size():
+		var p=point(world.district.HOUSES[i])
+		draw_rect(Rect2(p-Vector2(27,18),Vector2(54,36)),Color("273841"))
+		draw_string(ThemeDB.fallback_font,p+Vector2(-20,5),["MED","SKL","POL"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color(world.district.COLORS[i]))
