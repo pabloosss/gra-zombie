@@ -18,9 +18,14 @@ var info=Label.new()
 var modal=0
 var toast=""
 var ttl=0.0
-var view=0
+var view=2
+var grip:Node3D
+var sights=preload("res://sights.gd").new()
+var stride=0.0
+var moving=false
+var swing_length=.48
 var yaw=0.0
-var pitch=-.17
+var pitch=-.085
 var hunger=100.0
 var thirst=100.0
 var hp=100.0
@@ -67,23 +72,44 @@ func _ready():
 	env.ambient_light_energy=.55
 	add_child(cam)
 	cam.environment=env
-	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.size=17
-	cam.rotation_degrees.x=-53
+	cam.fov=71
+	cam.near=.025
+	env.background_mode=Environment.BG_SKY
+	env.sky=Sky.new()
+	var sky=ProceduralSkyMaterial.new()
+	sky.sky_top_color=Color("51718b")
+	sky.sky_horizon_color=Color("e5c597")
+	sky.ground_horizon_color=sky.sky_horizon_color
+	env.sky.sky_material=sky
+	env.fog_enabled=true
+	env.fog_light_color=Color("b8b7a5")
+	env.fog_density=.018
+	sun.light_color=Color("ffdfab")
+	sun.light_energy=1.18
+	sun.rotation_degrees=Vector3(-32,-127,0)
 	hero=Art.person(self,"ffb43e")
-	axe=Art.block(hero,Vector3(.58,1,-.55),Vector3(.09,.1,1.3),"66422d")
-	Art.block(axe,Vector3(0,0,-.55),Vector3(.46,.13,.27),"ccd5cf")
+	axe=Art.hatchet(hero.get_node("Right"))
+	axe.position=Vector3(0,-.58,-.16)
+	axe.rotation.x=-1.24
+	grip=Art.hands(cam)
+	add_child(sights)
+	sights.game=self
+	sights.size=Vector2(1280,720)
+	sights.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	for i in 95:
 		var p=Vector3(randf_range(-24,24),0,randf_range(-24,24))
-		if i<3: p=[Vector3(-2,0,0),Vector3(4,0,2),Vector3(1,0,-3)][i]
+		if i<3: p=[Vector3(-2,0,0),Vector3(4,0,2),Vector3(3,0,-3)][i]
 		elif p.length()<6 or abs(p.z+6)<2: continue
 		var tree=Node3D.new()
 		add_child(tree)
 		trees.append(tree)
 		tree.position=p
-		Art.block(tree,Vector3.UP*.8,Vector3(.4,1.6,.4),"583c2e")
+		Art.block(tree,Vector3.UP*1.35,Vector3(.36,2.7,.36),"583c2e")
 		for j in 3:
-			Art.block(tree,Vector3.UP*(1.55+j*.76),Vector3(2.45-j*.46,2,1),["23483c","326048","457558"][j],true)
+			Art.block(tree,Vector3.UP*(2.5+j*.9),Vector3(2.45-j*.46,2,1),["23483c","326048","457558"][j],true)
+		tree.scale*=randf_range(.83,1.6)
+	Art.outskirts(self)
 	for label in [hud,hint,info]:
 		add_child(label)
 		var bg=StyleBoxFlat.new()
@@ -93,7 +119,8 @@ func _ready():
 		label.add_theme_font_size_override("font_size",19)
 		label.add_theme_color_override("font_color",Color("fff1cb"))
 	hud.position=Vector2(22,20)
-	hint.position=Vector2(22,603)
+	hint.position=Vector2(382,649)
+	hint.add_theme_font_size_override("font_size",16)
 	info.position=Vector2(230,144)
 	info.visible=false
 	restore()
@@ -141,6 +168,7 @@ func restore():
 	hero.get_node("Left").visible=a[7]
 	wood=int(a[8])
 	hero.position=Vector3(a[9],0,a[10])
+	if inside_house(hero.position): hero.position.z+=5
 	if record is Dictionary:
 		economy.data.merge(record.economy,true)
 		family.data.merge(record.family,true)
@@ -184,7 +212,7 @@ func _unhandled_key_input(e:InputEvent):
 	command(e.keycode)
 
 func _input(e):
-	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+	if not modal and not dead and e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=e.relative.x*.003
 		pitch=clampf(pitch-e.relative.y*.003,-.9,.45)
 	if e is InputEventMouseButton and e.pressed and view and not modal:
@@ -223,7 +251,7 @@ func command(key):
 		modal=0
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		return
-	if key in [KEY_G,KEY_I,KEY_M,KEY_P]:
+	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H]:
 		if key==KEY_G and not near_base():
 			notify("Podejdź do obozu. Budowa obozu wymaga 6 drewna.")
 			return
@@ -241,9 +269,8 @@ func command(key):
 		return
 	match key:
 		KEY_V:
-			view=(view+1)%3
-			if not view: yaw=0
-			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if view else Input.MOUSE_MODE_VISIBLE
+			view=1 if view==2 else 2
+			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		KEY_F7: notify(net.host())
 		KEY_F9: net.leave()
 		KEY_J:
@@ -315,18 +342,18 @@ func work(dt):
 
 func fight(dt):
 	swing=maxf(0,swing-dt)
-	axe.rotation.y=sin(swing*7)*1.3
-	if Input.is_key_pressed(KEY_SPACE) and swing<=0:
+	axe.rotation.y=sin(PI*swing/swing_length)*1.3
+	if (Input.is_key_pressed(KEY_SPACE) or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED)) and swing<=0:
 		swing=.48 if hero.get_node("Left").visible else .85
+		swing_length=swing
 		var victim:Node3D
 		var radius=2.55
 		for z in enemies:
 			var dist=hero.position.distance_to(z.position)
-			if dist<radius:
+			if dist<radius and (dist<.25 or (-hero.basis.z).dot(hero.position.direction_to(z.position))>.35):
 				victim=z
 				radius=dist
 		if victim:
-			walk(hero,victim.position,0)
 			victim.set_meta("hp",victim.get_meta("hp")-1)
 			victim.position+=(victim.position-hero.position).normalized()*.9
 			if victim.get_meta("hp")==0:
@@ -396,9 +423,13 @@ func _physics_process(dt):
 			save_game()
 			autosave=0
 		var dir=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
-		if view: dir=dir.rotated(Vector3.UP,yaw)
-		walk(hero,(hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*5*family.speed_bonus())
-		if view: hero.rotation.y=yaw
+		moving=dir.length_squared()>0
+		if moving: stride+=dt*10
+		dir=dir.rotated(Vector3.UP,yaw)
+		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*5*family.speed_bonus())
+		if not inside_house(Vector3(next.x,0,hero.position.z)): hero.position.x=next.x
+		if not inside_house(Vector3(hero.position.x,0,next.z)): hero.position.z=next.z
+		hero.rotation.y=yaw
 		cooldown-=dt
 		if Input.is_key_pressed(KEY_E) and cooldown<=0 and nearest_tree(hero.position).position.distance_to(hero.position)<2.7:
 			wood+=1
@@ -412,37 +443,50 @@ func _physics_process(dt):
 	update_view()
 
 func update_view():
-	hero.visible=view!=2
-	if view:
-		cam.projection=Camera3D.PROJECTION_PERSPECTIVE
-		cam.rotation=Vector3(pitch if view==2 else pitch-.22,yaw,0)
-		cam.position=hero.position+Vector3.UP*1.62
-		if view==1: cam.position+=cam.basis.z*4.2
-	else:
-		cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-		cam.rotation_degrees=Vector3(-53,0,0)
-		cam.position=hero.position+Vector3(0,18,13.56)
-	for t in trees:
-		var d=t.position-hero.position
-		t.visible=view!=0 or not(abs(d.x)<1.15 and d.z>.25 and d.z<3)
+	var step=sin(stride) if moving else 0.0
+	var hit=sin(PI*swing/swing_length)
+	var first=view==2
+	var eye=hero.position+Vector3.UP*1.61
+	cam.rotation=Vector3(pitch if first else pitch-.115,yaw,0)
+	cam.position=eye+Vector3.UP*absf(step)*.024
+	if not first:
+		# Retreat along the shoulder ray until scenery would hide the avatar.
+		var offset=cam.basis*Vector3(.78,.28,3.55)
+		for i in range(1,17):
+			var p=eye+offset*i/16.0
+			if obstructed(p): break
+			cam.position=p
+	hero.visible=not first and cam.position.distance_to(eye)>.62
+	grip.visible=not hero.visible
+	grip.position=Vector3(.29+step*.009-hit*.31,-.224+absf(step)*.012+hit*.05,-.51-hit*.16)
+	grip.rotation=Vector3(-hit*.89,-hit*.34,-.24+hit*.75)
+	hero.get_node("LegL").rotation.x=step*.55
+	hero.get_node("LegR").rotation.x=-step*.55
+	hero.get_node("Left").rotation.x=.12-step*.34
+	hero.get_node("Right").rotation.x=.32+step*.16+hit*1.25
+	for z in enemies:
+		var shuffle=sin(clock*5+z.get_index())*.27
+		z.get_node("LegL").rotation.x=shuffle
+		z.get_node("LegR").rotation.x=-shuffle
+	sights.queue_redraw()
 	var hour=fmod(8+clock/75,24)
 	cam.environment.ambient_light_energy=.55 if hour>=6 and hour<21 else .28
-	hud.text="DORZECZE    /    %02d:%02d     HP %d     Sytość %d     Woda %d     Drewno %d     Obóz %d     Kapsle %d"%[int(hour),int(fmod(hour,1)*60),ceili(hp),ceili(hunger),ceili(thirst),wood,stash,economy.data.caps]
+	hud.text=" %02d:%02d    /    %s     •     Drewno %d     Obóz %d     Kapsle %d "%[int(hour),int(fmod(hour,1)*60),"FPP" if first else "TPP",wood,stash,economy.data.caps]
+	hint.position=Vector2(22,614) if modal or dead else Vector2(382,649)
 	var task="Przytrzymaj E przy sośnie  •  Zbierz 6 drewna  •  B  Rozbij obóz"
 	if base:
-		task="Do obozu  %d m    •    Kierunek  %s (widok z góry)"%[hero.position.distance_to(base.position),direction()]
+		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]
 		if near_base(): task="F  Lena (%s)     Q  Odłóż drewno     T  Pobierz     G  Produkcja"%("drwal" if job else "czeka")
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if ttl>0: task=toast
 	if bite>0: task="UGRYZIENIE   %d s     •     X  Amputacja lewej ręki     •     Kolejne ugryzienie jest śmiertelne"%ceili(bite)
-	hint.text=task+"
-WASD  Ruch     SPACJA  Atak     E  Drewno     C  Palisada     L  Wrak     V  Kamera
-I  Plecak     P  Ród     M  Mapa     G  Osada     Esc  Zamknij panel     "+net.status()
+	hint.text=task+"\nLPM  Atak    V  Kamera    I  Plecak    M  Mapa    P  Ród    H  Pomoc"
 	if dead: hint.text="ŚMIERĆ    /    Plecak utracony, schowek ocalał.
 R  Następca lub nowa postać"
 	atlas.visible=modal==KEY_M
 	info.visible=modal!=0 and not atlas.visible
 	match modal:
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nWASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      X   Amputacja\nE   Drewno      L   Wrak      B   Obóz      C   Palisada\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
 		KEY_M:
 			atlas.queue_redraw()
 			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
@@ -462,5 +506,20 @@ Zamknij panel. F7  Host LAN     J  IP ze schowka     F9  Rozłącz"%[bottles,eco
 	if modal and bite>0: hint.text="Pauza. Zamknij panel i naciśnij X, aby zatrzymać zakażenie."
 
 func direction():
-	var d=base.position-hero.position
-	return ("W" if d.z< -1 else ("S" if d.z>1 else ""))+("A" if d.x< -1 else ("D" if d.x>1 else ""))
+	var d=(base.position-hero.position).rotated(Vector3.UP,-yaw)
+	return ["Przed tobą","W prawo","Z tyłu","W lewo"][posmod(roundi(atan2(d.x,-d.z)/(PI/2)),4)]
+
+func inside_house(p:Vector3):
+	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
+		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35: return true
+	return false
+
+func obstructed(p:Vector3):
+	if p.y<.24: return true
+	for t in trees:
+		if absf(p.x-t.position.x)<.42 and absf(p.z-t.position.z)<.42: return true
+	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
+		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35 and p.y<4: return true
+	if base and p.distance_to(base.position+Vector3(0,1,-1.6))<1.46: return true
+	if buildings.has("smokehouse") and p.distance_to(buildings.smokehouse.position+Vector3.UP)<1.76: return true
+	return false

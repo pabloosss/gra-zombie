@@ -11,6 +11,7 @@ func run():
 	var game=scene.instantiate()
 	game.save_path=PATH
 	root.add_child(game)
+	assert(game.view==2 and game.grip.visible and not game.hero.visible)
 	game.command(KEY_B)
 	assert(game.base==null)
 	game.wood=8
@@ -38,9 +39,14 @@ func run():
 		game.command(key)
 		game.update_view()
 	game.command(KEY_ESCAPE)
-	for i in 3:
+	game.hero.position=Vector3.ZERO
+	for expected in [1,2,1,2]:
 		game.command(KEY_V)
 		game.update_view()
+		assert(game.view==expected)
+		assert(game.cam.projection==Camera3D.PROJECTION_PERSPECTIVE)
+		assert(game.grip.visible==(expected==2))
+		assert(game.hero.visible==(expected==1))
 	var amount=game.stash
 	game.enemies[0].position=game.hero.position
 	game.fight(.1)

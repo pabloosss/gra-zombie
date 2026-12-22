@@ -1,13 +1,13 @@
-# Dorzecze · prototyp 0.2
+# Dorzecze · prototyp 0.3
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny podgląd obecności graczy przez LAN.
 
 ## Uruchomienie
 
-Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → project.godot → F5. Sterowanie jest klawiaturowe. Pomarańczowa postać to ty, turkusowa to Lena. Gra rusza od razu.
+Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → project.godot → F5. Sterowanie jest klawiaturowe. Startujesz w FPP z siekierą. V przełącza na TPP zza ramienia. Turkusowa postać to Lena. H otwiera pomoc. Gra rusza od razu.
 
 1. Przytrzymaj E przy startowej sośnie. Po zebraniu 6 drewna naciśnij B i F. Lena zacznie odkładać drewno do schowka.
-2. Przytrzymaj spację, gdy zbliżą się zombie. Po ugryzieniu masz 18 sekund na X. Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
+2. Zwróć się w stronę zombie i przytrzymaj LPM lub spację. Po ugryzieniu masz 18 sekund na X. Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
 3. Zbieraj dalej i naciśnij Q przy namiocie. Potrzebujesz 13 drewna w schowku na trzy budynki i po 1 na każdą rację.
 4. W G wybierz kolejno 1, 2 i 3. Zamknij panel, aby minął cykl 20 sekund. Wróć do G i użyj 4, później 6, by sprzedać rację za 10 kapsli. Klawisz 5 przełącza pracę Jana za 2 kapsle od racji. Kupiec ma odnawialny budżet.
 5. W P wybierz 1, by przyjąć dorosłego dziedzica. Po śmierci wciśnij R. Dziedzic odzyskuje punkty rozwoju i otrzymuje +15% ruchu. Bez dziedzica zaczynasz nowy ród. Schowek, obóz, firma i rozwój konta pozostają w obu przypadkach.
@@ -16,8 +16,8 @@ Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → proje
 
 | Klawisz | Działanie |
 | --- | --- |
-| WASD, spacja | Ruch i automatyczny atak najbliższego zombie w zasięgu 2,55 m |
-| V | Widok z góry → TPP → FPP. Mysz obraca kamerę, kliknięcie przywraca przechwytywanie |
+| WASD, LPM lub spacja | Ruch i atak w kierunku patrzenia w zasięgu 2,55 m |
+| V | FPP ↔ TPP. Mysz obraca kamerę, kliknięcie przywraca przechwytywanie |
 | M | Mapa. Szukaj wraków przy drodze |
 | L | Przeszukaj wrak z bliska. Woda i złom odnawiają się po 120 s |
 | E, B, C | Zbierz drewno, postaw obóz, postaw spowalniającą palisadę za 3 drewna |
@@ -37,7 +37,7 @@ Na dwóch komputerach w zaufanej sieci lokalnej uruchom tę samą wersję. Gospo
 
 Gra czyta także zapis 0.1. Przed aktualizacją zachowaj kopię user://camp-v1.json, bo po zapisaniu starszy prototyp nie odczyta nowego formatu. Zapis co 10 s gry, przy interakcjach i zwykłym zamknięciu. Po powrocie gra oblicza starzenie, punkty i ograniczoną produkcję według lokalnego zegara. Lena offline dodaje średnio 1 drewno na 10 s do 100 sztuk. Następnie produkcja rozlicza zapas. Nie ma walki, głodu ani postępu infekcji poza grą. Po śmierci czas rodu czeka na R. Przeciwnicy i niedokończona dostawa resetują się przy uruchomieniu.
 
-Sceneria bez pełnych kolizji. Budynki mają stałe pozycje względem namiotu, mogą się nakładać na otoczenie. Jan jest symulowany w panelu. Opiekun dziecka to status. Starzenie ma próg wieku, a rany obejmują na razie lewą rękę. Brak trwałego serwera MMO.
+Domy blokują gracza. Brak pełnych kolizji scenerii i omijania domów przez NPC. W ciasnych miejscach kamera TPP zbliża się do oczu postaci. Budynki mają stałe pozycje względem namiotu, mogą się nakładać na otoczenie. Jan jest symulowany w panelu. Opiekun dziecka to status. Starzenie ma próg wieku, a rany obejmują na razie lewą rękę. Brak trwałego serwera MMO.
 
 ## Dalszy kierunek
 

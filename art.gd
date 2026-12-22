@@ -20,19 +20,77 @@ static func block(root:Node3D, pos:Vector3, size:Vector3, color:String, cone=fal
 	m.position=pos
 	return m
 
+static func joint(parent:Node3D,pos:Vector3,id:String)->Node3D:
+	var n=Node3D.new()
+	n.name=id
+	parent.add_child(n)
+	n.position=pos
+	return n
+
+static func oval(root:Node3D,pos:Vector3,size:Vector3,tint:String):
+	var obj=block(root,pos,Vector3.ONE,tint)
+	var sphere=SphereMesh.new()
+	sphere.radial_segments=9
+	sphere.rings=4
+	sphere.height=1
+	sphere.radius=.5
+	obj.mesh=sphere
+	obj.scale=size
+	return obj
+
 static func person(root:Node3D, coat:String, undead=false) -> Node3D:
-	var body=Node3D.new()
-	root.add_child(body)
+	var body=joint(root,Vector3.ZERO,"Walker")
+	var fabric="4d564c" if coat=="ffb43e" else coat
+	var skin="8a9070" if undead else "b38062"
+	var dark="24292a"
 	for i in [-1,1]:
-		block(body,Vector3(i*.16,.32,0),Vector3(.24,.64,.31),"242b35")
-		var arm=block(body,Vector3(i*.39,1,-.28 if undead else 0),Vector3(.18,.67,.22),coat)
-		arm.name="Left" if i==-1 else "Right"
-		if undead: arm.rotation.x=PI/2
-	block(body,Vector3(0,.96,0),Vector3(.6,.79,.42),coat)
-	block(body,Vector3(0,1.58,0),Vector3(.48,.47,.47),"afc68b" if undead else "e5b28a")
-	block(body,Vector3(0,1.83,0),Vector3(.54,.16,.53),"443737" if undead else coat)
-	if not undead: block(body,Vector3(0,1,.29),Vector3(.46,.59,.22),"564634")
+		var leg=joint(body,Vector3(.128*i,.86,0),"LegL" if i<0 else "LegR")
+		oval(leg,Vector3(0,-.21,0),Vector3(.25,.55,.3),"374047")
+		oval(leg,Vector3(0,-.59,0),Vector3(.19,.46,.25),"303738")
+		block(leg,Vector3(0,-.77,-.045),Vector3(.2,.18,.33),dark)
+		var arm=joint(body,Vector3(i*.29,1.39,0),"Left" if i<0 else "Right")
+		oval(arm,Vector3(0,-.15,0),Vector3(.205,.46,.24),fabric)
+		oval(arm,Vector3(0,-.425,-.06),Vector3(.168,.32,.19),fabric).rotation.x=.38
+		oval(arm,Vector3(0,-.59,-.13),Vector3(.145,.2,.17),skin if undead else dark)
+		arm.rotation.x=1.28 if undead else .12
+		if not undead: block(arm,Vector3(0,-.24,0),Vector3(.19,.055,.226),"c47839")
+	oval(body,Vector3(0,1.13,0),Vector3(.65,.86,.46),fabric)
+	block(body,Vector3(0,.91,0),Vector3(.55,.108,.41),"382b27")
+	oval(body,Vector3(0,1.64,-.085 if undead else 0),Vector3(.37,.45,.385),skin)
+	for i in [-1,1]:
+		block(body,Vector3(i*.077,1.65,-.256 if undead else -.17),Vector3(.075,.035,.038),dark)
+	if undead:
+		oval(body,Vector3(-.065,1.25,-.2),Vector3(.19,.29,.06),"512b29")
+		body.rotation.z=.09
+	else:
+		oval(body,Vector3(0,1.78,0),Vector3(.397,.25,.42),dark)
+		block(body,Vector3(0,1.72,-.182),Vector3(.33,.041,.265),dark)
+		oval(body,Vector3(0,1.23,.26),Vector3(.59,.75,.41),"554739")
+		block(body,Vector3(0,1.17,.423),Vector3(.415,.32,.094),"766147")
+		block(body,Vector3(0,1.5,.34),Vector3(.64,.16,.17),"887554")
+		for i in [-1,1]:
+			block(body,Vector3(.151*i,1.36,.452),Vector3(.052,.47,.055),"372e28")
 	return body
+
+static func hatchet(root:Node3D)->Node3D:
+	var h=joint(root,Vector3.ZERO,"Hatchet")
+	block(h,Vector3(0,.135,0),Vector3(.046,.59,.049),"955733")
+	block(h,Vector3(0,.355,-.03),Vector3(.073,.113,.185),"41444a")
+	block(h,Vector3(0,.343,-.147),Vector3(.054,.153,.102),"707778").rotation.x=-.17
+	block(h,Vector3(0,.34,-.204),Vector3(.029,.163,.019),"c3c6b8").rotation.x=-.17
+	for i in 5: block(h,Vector3(0,-.115+i*.035,0),Vector3(.054,.028,.056),"322b26")
+	return h
+
+static func hands(camera:Node3D)->Node3D:
+	var n=joint(camera,Vector3.ZERO,"Grip")
+	oval(n,Vector3(.06,-.105,.195),Vector3(.176,.184,.48),"465343").rotation.x=.46
+	oval(n,Vector3(.025,-.03,.047),Vector3(.153,.167,.185),"262829")
+	for i in 4:
+		oval(n,Vector3(-.016,.031-i*.026,-.012),Vector3(.079,.033,.077),"433831")
+	hatchet(n).rotation.x=-.32
+	for m in n.find_children("*","MeshInstance3D",true,false):
+		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
 
 static func camp(root:Node3D):
 	for side in [-1,1]:
@@ -49,11 +107,23 @@ static func camp(root:Node3D):
 	fire.light_energy=3
 
 static func landscape(root:Node3D):
-	block(root,Vector3.DOWN*.22,Vector3(52,.4,52),"889755")
+	var ground=block(root,Vector3.DOWN*.22,Vector3(52,.4,52),"696f46")
+	var tex=NoiseTexture2D.new()
+	var noise=FastNoiseLite.new()
+	noise.frequency=.026
+	tex.noise=noise
+	tex.color_ramp=Gradient.new()
+	tex.color_ramp.add_point(.33,Color("8b8055"))
+	tex.color_ramp.add_point(.51,Color("616b38"))
+	tex.color_ramp.set_color(0,Color("524834"))
+	tex.color_ramp.set_color(3,Color("455335"))
+	tex.color_ramp.offsets=PackedFloat32Array([0,.33,.51,1])
+	ground.material_override.albedo_color=Color.WHITE
+	ground.material_override.albedo_texture=tex
 	block(root,Vector3(0,0,-6),Vector3(52,.025,3),"656260")
 	for i in range(-8,9):
 		block(root,Vector3(i*3,.02,-6),Vector3(1.45,.02,.1),"edcf91")
-	block(root,Vector3(0,-.52,0),Vector3(140,.5,140),"387d89")
+	block(root,Vector3(0,-.52,0),Vector3(140,.5,140),"365965")
 	for i in 550:
 		var p=Vector3(randf_range(-25,25),.06,randf_range(-25,25))
 		if abs(p.z+6)<1.6: continue
@@ -64,3 +134,26 @@ static func landscape(root:Node3D):
 		for x in [-1,1]:
 			for z in [-1,1]:
 				block(root,p+Vector3(x,.3,z*.79),Vector3(.62,.6,.16),"252626")
+
+static func outskirts(root:Node3D):
+	for i in 38:
+		var angle=TAU*i/38
+		var p=Vector3(cos(angle),0,sin(angle))*randf_range(49,72)
+		block(root,p,Vector3(38,randf_range(9,24),38),"425555",true)
+	for i in 110:
+		var angle=TAU*i/110
+		var p=Vector3(cos(angle),0,sin(angle))*randf_range(38,46)
+		block(root,p,Vector3(5,randf_range(7,15),5),"253d37",true)
+	for x in [-19,-6,9,20]:
+		block(root,Vector3(x,3,-8),Vector3(.18,6,.18),"53453c")
+		block(root,Vector3(x,5.63,-8),Vector3(.2,.18,2.4),"483d34")
+		for z in [-9,-7]:
+			block(root,Vector3(x,5.8,z),Vector3(.15,.25,.15),"889697")
+	for p in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
+		block(root,p+Vector3.UP*1.52,Vector3(6,3,4),"a28061")
+		for side in [-1,1]:
+			block(root,p+Vector3(0,3.54,side*1.17),Vector3(6.6,.24,2.86),"533f37").rotation.x=side*.51
+			block(root,p+Vector3(1.86*side,1.69,2.02),Vector3(1.26,1.22,.11),"243439")
+			block(root,p+Vector3(1.86*side,1.69,2.11),Vector3(1.54,.18,.06),"73533e").rotation.z=.34*side
+		block(root,p+Vector3(0,1.1,2.03),Vector3(1.18,2.24,.15),"40342d")
+		block(root,p+Vector3(1.7,4.2,-.63),Vector3(.48,2,.56),"79483a")
