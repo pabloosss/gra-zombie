@@ -122,7 +122,7 @@ func place_plot(id):
 				var ok=true
 				for h in g.district.HOUSES:
 					if h.distance_to(p)<6: ok=false
-				for other in g.buildings.values()+plots.values()+g.walls:
+				for other in g.buildings.values()+plots.values()+g.walls+g.builder.home.units:
 					if p.distance_to(other.position)<4.4: ok=false
 				for t in g.trees:
 					if t.visible and p.distance_to(t.position)<2.1: ok=false
@@ -228,8 +228,9 @@ func tick(dt):
 		var progress=e.time/20.0 if g.buildings.has(id) else d.time/20.0
 		match id:
 			"field":
-				if e.crops>=40: status="Pełny spichlerz"
-				site.get_node("Plants").scale.y=.16+progress
+				if not e.farmer: status="G • Przydziel"
+				elif e.crops+g.economy.yield_size()>40: status="Pełny spichlerz"
+				point=site.to_global(Vector3(e.next_row*.55-1.1,0,1.76))
 			"pen":
 				if e.crops<1: status="Brak zboża"
 				elif e.meat>=40: status="Pełna spiżarnia"

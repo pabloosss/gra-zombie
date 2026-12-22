@@ -1,10 +1,10 @@
-# Dorzecze · prototyp 0.9
+# Dorzecze · prototyp 0.10
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
-**F4 otwiera osadę pokazową** z dziesięcioma NPC na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Podejdź do pracownika i naciśnij E. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
+**F4 otwiera osadę pokazową** z dziesięcioma NPC na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Przy ognisku naciśnij E. Po lewej stronie namiotu jest pole. Podejdź do niego i wciśnij X. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
 
-![Osada pokazowa w Dorzeczu](docs/osada.jpg)
+![Osada pokazowa w Dorzeczu](docs/gospodarstwo.jpg)
 
 *Render geometrii osady w Blenderze. Godot ma własne oświetlenie, efekty, roślinność, napisy i interfejs.*
 
@@ -13,10 +13,25 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → project.godot → F5. Sterowanie klawiaturą i myszą. Startujesz w FPP z siekierą. V przełącza na TPP zza ramienia. Turkusowa postać to Lena. H otwiera pomoc. Gra rusza od razu.
 
 1. Obróć się w lewo do pierwszej sosny. Przytrzymaj LPM z siekierą (4 trafienia, z ulepszonym ostrzem 2). Poczekaj na upadek drzewa i wciśnij E przy pniu. Zbierzesz do 8 drewna, zależnie od udźwigu. Reszta zostaje na ziemi. Sosna odrasta po 120 s od ścięcia, jeśli drewno zostało zebrane i teren jest wolny. Stan lasu jest zapisywany lokalnie, także w trybie LAN. Po zebraniu 6 drewna naciśnij B, kliknij Obóz i ustaw zielony podgląd lewym przyciskiem myszy. Podejdź do namiotu i wciśnij F. Lena zacznie odkładać drewno do schowka.
-2. Zwróć się w stronę zombie i przytrzymaj LPM lub spację. Po pierwszym ugryzieniu w kończynę masz 45 sekund na reakcję. Z piłą w plecaku otwórz N, wybierz opcję i potwierdź klawiszem E. Ugryzienie od tyłu zakaża tułów bez możliwości amputacji. Zatamuj krwawienie klawiszem 3. Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
+2. Zwróć się w stronę zombie i przytrzymaj LPM lub spację. Po pierwszym ugryzieniu w kończynę masz 45 sekund na reakcję. Z piłą w plecaku otwórz N, wybierz opcję i potwierdź klawiszem E. Ugryzienie od tyłu zakaża tułów bez możliwości amputacji. Użyj bandaża (domyślnie 3). Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
 3. Zbieraj dalej i naciśnij Q przy namiocie. Potrzebujesz 13 drewna w schowku na trzy budynki i po 1 na każdą rację.
-4. W B wybierz i postaw pole, kurnik i wędzarnię. Powtórz B dla każdej budowli. Zamknij panel, aby minął cykl 20 sekund. Wróć do G i użyj 4, później 6, by sprzedać rację za 10 kapsli. Klawisz 5 przełącza pracę Jana za 2 kapsle od racji. Kupiec ma odnawialny budżet.
+4. W B wybierz i postaw pole, kurnik i wędzarnię. Powtórz B dla każdej budowli. Uprawiaj pole samodzielnie albo przydziel Maję w G klawiszem 7. Zamknij panel i poczekaj na plony. Kurnik przerobi zboże na mięso w cyklu 20 sekund. Wróć do G i użyj 4, później 6, by sprzedać rację za 10 kapsli. Klawisz 5 przełącza pracę Jana za 2 kapsle od racji. Kupiec ma odnawialny budżet.
 5. W P wybierz 1, by przyjąć dorosłego dziedzica. Po śmierci wciśnij R. Dziedzic odzyskuje punkty rozwoju i otrzymuje +15% ruchu. Bez dziedzica zaczynasz nowy ród. Schowek, obóz, firma i rozwój konta pozostają w obu przypadkach.
+
+## Uprawa i obóz
+
+- **Pole** kosztuje 3 drewna. Stań przy nim i używaj E na podświetlonym rzędzie albo wciśnij X, żeby obsłużyć dowolny z pięciu rzędów myszą. Spulchnij glebę, zasiej zboże i zużyj jedną wodę z plecaka albo schowka. Nasiona są odnawialne. Zamknij panel. Po 60 sekundach wzrostu możesz zebrać 2 zboża, w dolinie 3. Zboże trafia do spichlerza. Wzrost uwzględnia czas offline.
+- **Maja** przejmuje uprawę po wybraniu 7 w G albo X. Sama organizuje podlewanie. Co 20 sekund obsłuży do jednego zbioru i jednego zasiewu. Kolejne 7 oddaje pole graczowi. Stare zapisy z polem dostają Maję automatycznie.
+- **Obóz** otworzysz klawiszem Y przy bazie lub E przy ognisku i namiocie. E przy skrzyni przechodzi od razu do schowka. Dwie porcje zboża dają rację kaszy. Z mięsa i drewna możesz zrobić rację przy ognisku co 45 s. Zjedzenie racji daje 65 sytości. Odpoczynek za jedną rację odnawia kondycję i do 15 HP co 90 s, o ile nie ma krwawienia ani zakażenia.
+
+## Budowa domu
+
+Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpocząć budowę. Mysz zmienia kierunek, kółko reguluje odległość, R obraca, LPM lub Enter zatwierdza. Shift + LPM pozwala stawiać kolejne moduły. B wraca do katalogu. Esc albo PPM anuluje. Materiały są pobierane najpierw z torby, a przy namiocie lub skrzyni także ze schowka.
+
+1. Postaw podłogę 3 × 3 m. Kolejne podłogi wyrównują się do siatki.
+2. Wskaż podłogę i wybierz ścianę, okno lub drzwi. Zmień krawędź przez R. Drzwi otwierasz i zamykasz przez E. Dach wymaga przynajmniej dwóch ścian.
+3. Dodaj skrzynię, łóżko, latarnię lub studnię. E obsługuje wyposażenie. Skrzynie korzystają z jednego schowka rodu. Studnia daje jedną wodę co 30 s. Łóżko odnawia kondycję co 45 s.
+4. Wybierz Rozbiórkę w B i potwierdź dwoma kliknięciami. Zwraca połowę drewna w dół do pełnej sztuki do schowka. Rozbierzesz tylko moduły i palisady. Zacznij od dachu i wyposażenia, następnie usuń ściany i podłogę.
 
 ## Pierwsze minuty
 
@@ -40,7 +55,7 @@ P pozwala przyjąć do trójki dzieci, wybrać następcę (7), przeglądać kron
 
 ## Ekwipunek
 
-I otwiera kartę postaci z obracanym modelem 3D (przeciągnij postać myszą). Zakładka Staty pokazuje efektywne parametry walki, ruchu i wyniki obecnego życia. Licznik pokonanych zombie działa w solo i dla gospodarza. Okno pokazuje kursor i zatrzymuje grę. Widzisz tylko posiadane rzeczy. Prawy przycisk myszy używa przedmiotu lub zakłada sprzęt. Limit 12 kg dotyczy zawartości torby. Założony sprzęt nie obciąża torby. Wybierz przedmiot i kliknij Użyj lub Załóż. Dolne pola pozwalają zdejmować wyposażenie. Usuń 1 szt. bezpowrotnie kasuje rzecz.
+I otwiera kartę postaci z obracanym modelem 3D (przeciągnij postać myszą). Zakładka Staty pokazuje efektywne parametry walki, ruchu i wyniki obecnego życia. Licznik pokonanych zombie działa w solo i dla gospodarza. Okno pokazuje kursor i zatrzymuje grę. Widzisz tylko posiadane rzeczy. Prawy przycisk myszy używa przedmiotu lub zakłada sprzęt. Limit 12 kg dotyczy zawartości torby. Założony sprzęt nie obciąża torby. Wybierz przedmiot i kliknij Użyj lub Załóż. Dolne pola pozwalają zdejmować wyposażenie. Przeciągnij sprzęt na model, żeby go założyć. Przeciągnij zapasy na skróty 1–4, żeby zmienić przypisanie. Przycisk nad przedmiotami sortuje je według kategorii lub masy stosu. Upuść pozostawia pakunek w świecie, Shift upuszcza cały stos. Wróć po niego klawiszem E. Zakładka Schowek pozwala przenieść materiały jednym kliknięciem. Wyrób przy namiocie lub skrzyni zużywa również brakujące składniki ze schowka.
 
 W obu wrakach przy drodze znajdziesz złom i tkaninę. Po przeszukaniu obu otwórz Wyrób, kliknij Plecak, wybierz go w siatce i w Opisie kliknij Załóż. Udźwig wzrośnie do 24 kg. Kamizelka łagodzi obrażenia, buty wydłużają sprint, a ostrze wzmacnia siekierę. Filtr działa na skraju mapy.
 
@@ -53,7 +68,8 @@ Przy namiocie otwórz Schowek i kliknij Odłóż lub Pobierz. Shift przenosi ca�
 | WASD, LPM lub spacja | Ruch i atak w kierunku patrzenia w zasięgu 2,65 m |
 | V | FPP ↔ TPP. Mysz obraca kamerę, kliknięcie przywraca przechwytywanie |
 | Shift | Sprint z ograniczoną kondycją |
-| 1 / 2 / 3 / 4 | Woda, racja, bandaż, apteczka z torby |
+| 1 / 2 / 3 / 4 | Konfigurowalne skróty. Domyślnie woda, racja, bandaż, apteczka |
+| X / Y | Rzędy na polu / menu przy obozie |
 | M | Mapa. Szukaj wraków przy drodze |
 | L | Przeszukaj wrak z bliska. Woda i złom odnawiają się po 120 s |
 | E, B, C | Zbierz drewno, postaw obóz, postaw spowalniającą palisadę za 3 drewna |
@@ -85,6 +101,8 @@ Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji na
 - Genealogia, choroby, protezy, hordy i obrona osad.
 
 ## Test
+
+Nowe testy to `godot --headless --script test_homestead.gd`, `godot --headless --script test_housing.gd` oraz `godot --headless --script test_pack_controls.gd`.
 
 Sprawdź też `godot --headless --script test_village.gd`, `godot --headless --script test_showcase.gd` i `godot --headless --script test_forest.gd`. Test wymiany uruchom w dwóch terminalach jak test LAN poniżej, zamieniając nazwę skryptu na `test_trade.gd`.
 

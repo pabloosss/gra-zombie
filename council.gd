@@ -10,7 +10,7 @@ var hits=[]
 var current=0
 
 func sync():
-	visible=g.modal in [KEY_G,KEY_O,KEY_P,KEY_U]
+	visible=g.modal in [KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
 	if not visible: return
 	if current!=g.modal:
 		current=g.modal
@@ -58,11 +58,15 @@ func _draw():
 	draw_rect(Rect2(64,46,1152,4),GOLD)
 	var e=g.economy.data
 	var d=g.settlement.data
-	txt(98,97,{KEY_G:"Zagroda",KEY_O:"Działki przemysłowe",KEY_P:"Księga rodu",KEY_U:"Targ graczy"}.get(current,""),PAPER,29)
+	txt(98,97,{KEY_G:"Zagroda",KEY_O:"Działki przemysłowe",KEY_P:"Księga rodu",KEY_U:"Targ graczy",KEY_Y:"Twój obóz",KEY_X:"Pole uprawne"}.get(current,""),PAPER,29)
 	txt(564,93,"SCHOWEK    %d drewna      /      %d racji      /      %d kapsli"%[e.wood,e.food,e.caps],GOLD)
 	btn(1065,63,121,"Wróć",KEY_ESCAPE)
 	draw_line(Vector2(98,118),Vector2(1182,118),TILE,2)
-	if current==KEY_U:
+	if current==KEY_Y:
+		campsite(e)
+	elif current==KEY_X:
+		cultivation(e)
+	elif current==KEY_U:
 		var n=g.net
 		txt(98,152,n.status(),GREEN,18)
 		btn(98,175,438,("Zamknij obóz" if n.opened else "Otwórz obóz dla graczy") if n.hosting() else ("Opuść obóz" if n.joined else "Dołącz do otwartego obozu"),KEY_1,n.opened)
@@ -93,19 +97,21 @@ func _draw():
 			draw_rect(Rect2(x,178,348,192),Color("192e30"))
 			face(x+48,227,row[1])
 			txt(x+93,220,row[0],PAPER,21)
-			txt(x+93,247,row[2] if e[id] else "Brak stanowiska",SUB)
+			txt(x+93,247,("Praca ręczna" if id=="field" and not e.farmer else row[2]) if e[id] else "Brak stanowiska",SUB)
 			txt(x+20,294,["Zboże","Mięso","Racje"][i]+"    %d / 40"%[e.crops,e.meat,e.food][i],GOLD,21)
-			txt(x+20,328,["Pole daje 2 zboża na cykl","1 zboże daje 1 mięso","1 mięso i 1 drewno dają 1 rację"][i],SUB)
+			txt(x+20,328,["%d zboża z rzędu • wzrost 60 s"%g.economy.yield_size(),"1 zboże daje 1 mięso","1 mięso i 1 drewno dają 1 rację"][i],SUB)
 			meter(x+20,348,304,[e.crops,e.meat,e.food][i]/40.0)
 			var spec=g.economy.BUILDINGS[KEY_1+i]
 			if not e[id]: btn(x,385,348,"%s  /  %d drewna"%[spec[1],spec[2]],KEY_1+i)
+			elif id=="field": btn(x,385,348,"Maja   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
 			else: txt(x+16,413,spec[1]+"   /   zbudowano",GREEN)
 		btn(98,446,348,"Wędź jedną rację",KEY_4)
 		btn(462,446,348,"Jan   /   "+("Zwolnij" if e.auto else "Zatrudnij za 2 kapsle"),KEY_5,e.auto)
 		btn(826,446,348,"Sprzedaj rację za 10 kapsli",KEY_6)
 		btn(98,509,348,"Lena   /   "+("Odpoczynek" if g.job else "Zbieraj drewno"),KEY_F,g.job)
-		txt(476,535,g.economy._blocked() if g.economy._blocked()!="" else "Wędzarnia gotowa",SUB)
+		btn(462,509,348,"Uprawiaj pole",KEY_8)
 		btn(826,509,348,"Przejdź do przemysłu",KEY_O)
+		txt(98,578,g.economy._blocked() if g.economy._blocked()!="" else "Wędzarnia gotowa",SUB,14)
 	elif current==KEY_O:
 		txt(98,150,g.settlement.region(),GREEN,18)
 		txt(655,150,"Ruda  %d     Metal  %d     Konserwy  %d     Stan  %d/30"%[d.ore,d.metal,g.inv.chest.get("can",0),d.condition],SUB)
@@ -155,3 +161,54 @@ func family():
 		btn(98+(i%3)*364,355+floori(i/3.0)*53,348,titles[i],[KEY_1,KEY_2,KEY_7,KEY_6,KEY_9,KEY_8,KEY_3,KEY_4,KEY_5][i])
 	txt(98,536,lines[7],GOLD)
 	txt(98,566,lines[6],SUB,15,1080)
+
+func campsite(e):
+	var names=["NAMIOT","OGNISKO","OSADA"]
+	var buttons=[["Schowek rodu","Wytwarzanie","Handel"],["Usmaż mięso • 1 drewno","Zjedz rację • +65 sytości","Odpocznij • 1 racja"],["Ugotuj kaszę • 2 zboża","Buduj i rozbieraj","Zagroda i pracownicy"]]
+	for i in 3:
+		var x=98+i*364
+		draw_rect(Rect2(x,147,348,139),Color("192e30"))
+		var p=Vector2(x+174,208)
+		if i==0:
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-66,26),p+Vector2(0,-54),p+Vector2(66,26)]),GOLD)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-22,26),p+Vector2(0,-28),p+Vector2(22,26)]),BASE)
+		elif i==1:
+			for n in [-1,1]:
+				draw_line(p+Vector2(-37,18+n*6),p+Vector2(37,18-n*6),Color("b07a4d"),8)
+			for n in 3:
+				var pos=p+Vector2((n-1)*15,0)
+				draw_colored_polygon(PackedVector2Array([pos+Vector2(-16,9),pos+Vector2(6,-31-(n%2)*23),pos+Vector2(16,9)]),Color("ed884a") if n!=1 else GOLD)
+		else:
+			for dx in [-42,42,0]:
+				var pos=p+Vector2(dx,0 if dx else -14)
+				draw_rect(Rect2(pos-Vector2(17,9),Vector2(34,36)),Color("a97446"))
+				draw_colored_polygon(PackedVector2Array([pos+Vector2(-23,-9),pos+Vector2(0,-30),pos+Vector2(23,-9)]),GREEN)
+				draw_rect(Rect2(pos+Vector2(-5,5),Vector2(10,22)),BASE)
+		txt(x+120,271,names[i],GOLD,16)
+		for j in 3: btn(x,306+j*57,348,buttons[i][j],KEY_1+i*3+j)
+	txt(98,515,"Spiżarnia     •     %d zboża      %d mięsa      %d racji"%[e.crops,e.meat,e.food],PAPER,19)
+	txt(98,557,"Zdrowie   %d / 100       Kondycja   %d / 100       Sytość   %d / 100       Woda   %d / 100"%[g.hp,g.stamina,g.hunger,g.thirst],SUB)
+
+func cultivation(e):
+	txt(98,160,"Zboże  %d / 40      •      Woda  %d przy sobie, %d w schowku"%[e.crops,g.inv.count("water"),g.inv.stored(g,"water")],PAPER,19)
+	btn(814,130,360,"Maja   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
+	for i in 5:
+		var stage=int(e.rows[i])
+		var x=98+i*218
+		draw_rect(Rect2(x,202,204,256),Color("192e30"))
+		txt(x+18,236,"RZĄD   0%d"%(i+1),SUB,15)
+		draw_rect(Rect2(x+17,257,170,113),Color("513829" if stage>=3 else "7d5439"))
+		for j in 4:
+			var p=Vector2(x+40+j*41,345)
+			if stage>=1: draw_line(p+Vector2(0,14),p-Vector2(0,76),Color("3e3024"),15)
+			if stage==2: draw_circle(p-Vector2(0,12),6,GOLD)
+			if stage>=3:
+				var top=p+Vector2.UP*(72 if stage==4 else 25+42*(1-e.growth[i]/60.0))
+				draw_line(p,top,GREEN,4)
+				for k in [-1,1]: draw_line(p-Vector2(0,10),p+Vector2(k*13,-24),GREEN,6)
+				if stage==4: draw_circle(top,8,GOLD)
+		txt(x+17,405,g.farm.STAGE[stage],GOLD if stage==4 else PAPER,19)
+		if stage==3: meter(x+17,431,170,1-e.growth[i]/60.0)
+		var action=g.farm.TASK[stage] if stage!=3 else "%d s"%ceili(e.growth[i])
+		btn(x,470,204,action if not e.farmer else "Praca Mai",KEY_1+i,stage==4)
+	txt(98,553,"Spulchnij ziemię, zasiej i podlej. Zamknij panel na 60 s. Nasiona się odnawiają. Zboże rośnie też poza grą.",SUB,16)

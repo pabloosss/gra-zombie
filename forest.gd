@@ -128,7 +128,7 @@ func regrow():
 		var p=game.trees[i].position
 		if game.base and game.base.position.distance_to(p)<3.6: continue
 		var occupied=false
-		for obj in game.walls+game.buildings.values()+game.village.plots.values():
+		for obj in game.walls+game.buildings.values()+game.village.plots.values()+game.builder.home.units:
 			if obj.position.distance_to(p)<2.6: occupied=true
 		if occupied: continue
 		game.trees[i].show()

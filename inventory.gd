@@ -33,6 +33,10 @@ var bag={"water":2,"bandage":2,"food":1}
 var equipped={}
 var chest={}
 var bleeding=false
+var shortcuts=["water","food","bandage","kit"]
+const QUICK=["water","food","can","bandage","kit","filter"]
+var drops=[]
+var models=[]
 
 func count(id):
 	return int(bag.get(id,0))
@@ -50,14 +54,26 @@ func receive(items):
 	for k in items: bag[k]=count(k)+items[k]
 	return true
 
-func craft(id):
+func ingredients(id,g):
+	for k in RECIPES[id]:
+		if count(k)+(stored(g,k) if g.near_storage() else 0)<RECIPES[id][k]: return false
+	return true
+
+func craft(id,g=null):
 	var next=bag.duplicate()
+	var take={}
 	for k in RECIPES[id]:
 		var need=RECIPES[id][k]
-		if count(k)<need: return "Brakuje materiału • "+ITEMS[k][0]
-		next[k]-=need
+		var missing=maxi(0,need-count(k))
+		if missing>0:
+			if not g or not g.near_storage() or stored(g,k)<missing: return "Brakuje materiału • "+ITEMS[k][0]
+			take[k]=missing
+		next[k]=count(k)-need+missing
 	next[id]=count(id)+1
 	if mass(next)>capacity(): return "Przekroczony udźwig"
+	for k in take:
+		if k=="wood": g.stash-=take[k]
+		else: chest[k]-=take[k]
 	bag=next
 	return "Wykonano • "+ITEMS[id][0]
 
@@ -100,10 +116,14 @@ func stored(g,id):
 	return int(chest.get(id,0))
 
 func transfer(g,id,deposit,all=false):
-	if not g.near_base(): return "Podejdź do namiotu"
+	if not g.near_storage(): return "Podejdź do namiotu lub skrzyni"
 	var n=stored(g,id)
 	var amount=count(id) if deposit else n
 	if not all: amount=mini(amount,1)
+	elif not deposit and amount>0:
+		amount=mini(amount,floori((capacity()-mass(bag))/float(ITEMS[id][1])))
+		if amount<=0: return "Za ciężko"
+	elif deposit and id=="food": amount=mini(amount,40-n)
 	if amount<=0: return "Brak przedmiotu"
 	if deposit:
 		if id=="food" and n+amount>40: return "Magazyn mieści 40 racji"
@@ -125,9 +145,11 @@ func buy(g,id):
 	return "Kupiono • "+ITEMS[id][0]
 
 func serialize():
-	return {"bag":bag,"gear":equipped,"chest":chest,"bleeding":bleeding}
+	return {"slots":shortcuts,"drops":drops,"bag":bag,"gear":equipped,"chest":chest,"bleeding":bleeding}
 
 func restore(data):
+	shortcuts=data.get("slots",shortcuts)
+	drops=data.get("drops",[])
 	bag=data.bag
 	equipped=data.gear
 	chest=data.chest
@@ -144,3 +166,54 @@ func sell(g,id):
 	g.economy.data.budget-=price
 	g.economy.data.caps+=price
 	return "Sprzedano • %s   +%d kapsli"%[ITEMS[id][0],price]
+
+func rebuild_drops(g):
+	const Art=preload("res://art.gd")
+	for m in models: m.queue_free()
+	models.clear()
+	for row in drops:
+		var obj=Art.joint(g,Vector3(row[2],0,row[3]),"Satchel")
+		Art.block(obj,Vector3.UP*.17,Vector3(.51,.32,.39),"906543")
+		for x in [-.15,.15]: Art.block(obj,Vector3(x,.175,0),Vector3(.049,.34,.41),"e2c481")
+		models.append(obj)
+
+func drop(g,id,all):
+	if count(id)<1: return "Brak przedmiotu"
+	var n=count(id) if all else 1
+	var p=g.hero.position-g.hero.basis.z*.95
+	if not g.clear_path(g.hero.position,p) or maxf(absf(p.x),absf(p.z))>24: p=g.hero.position
+	var merged=false
+	for i in drops.size():
+		if drops[i][0]==id and models[i].position.distance_to(p)<.7:
+			drops[i][1]+=n
+			merged=true
+			break
+	if not merged:
+		if drops.size()>=60: return "Podnieś wcześniej upuszczone przedmioty"
+		drops.append([id,n,p.x,p.z])
+		rebuild_drops(g)
+	bag[id]-=n
+	return "Na ziemi • %s ×%d    /    E  Podnieś"%[ITEMS[id][0],n]
+
+func near_drop(g):
+	var dist=2.0
+	var found=-1
+	for i in models.size():
+		var p=models[i].position
+		if p.distance_to(g.hero.position)<dist and g.clear_path(g.hero.position,p):
+			found=i
+			dist=p.distance_to(g.hero.position)
+	return found
+
+func pickup(g):
+	var i=near_drop(g)
+	if i<0: return ""
+	var row=drops[i]
+	var id=row[0]
+	var n=mini(row[1],floori((capacity()-mass(bag))/float(ITEMS[id][1])))
+	if n<=0 or not receive({id:n}): return "Za ciężko • zwolnij miejsce"
+	row[1]-=n
+	if row[1]<=0:
+		drops.remove_at(i)
+		models.pop_at(i).queue_free()
+	return "+%d × %s"%[n,ITEMS[id][0]]

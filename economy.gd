@@ -1,6 +1,8 @@
 extends RefCounted
 
 # One production cycle, in real seconds. Stocks stay local to this camp.
+const GROW=60.0
+var world
 const CYCLE := 20.0
 const CAPACITY := 40
 const PRICE := 10
@@ -12,28 +14,59 @@ const BUILDINGS := {
 }
 
 var data: Dictionary = {
+	"rows":[0,0,0,0,0],"growth":[0.0,0.0,0.0,0.0,0.0],"farmer":false,"next_row":0,
+	"rest_ready":0.0,"fire_ready":0.0,
 	"wood": 0, "crops": 0, "meat": 0, "food": 0, "caps": 10,
 	"field": false, "pen": false, "smokehouse": false,
 	"auto": false, "time": 0.0, "budget": 100
 }
 
+func yield_size():
+	return 3 if world and world.base and world.base.position.z>=-8 and world.settlement._fuel()>0 else 2
+
+func grow(seconds):
+	if not data.field: return
+	for i in 5:
+		if data.rows[i]==3:
+			data.growth[i]=maxf(0,data.growth[i]-seconds)
+			if data.growth[i]<=0: data.rows[i]=4
+
+func farm_cycle():
+	if not data.field or not data.farmer: return
+	var i=int(data.next_row)
+	for j in 5:
+		var index=(i+j)%5
+		if data.rows[index]==4 and data.crops+yield_size()<=40:
+			data.crops+=yield_size()
+			data.rows[index]=0
+			break
+	for j in 5:
+		var index=(i+j)%5
+		if data.rows[index]<3:
+			data.rows[index]=3
+			data.growth[index]=GROW
+			data.next_row=(index+1)%5
+			break
+
 func tick(seconds: float) -> void:
 	if seconds <= 0.0 or not is_finite(seconds):
 		return
+	var first_step=CYCLE-data.time
 	var total := float(data.time) + seconds
 	data.time = fmod(total, CYCLE)
 	# Once the warehouse fills or inputs run out the state cannot change
 	# until another delivery or manual action. Bound long offline updates.
 	for i in range(mini(floori(total / CYCLE), CAPACITY * 3)):
 		data.budget = mini(100, int(data.budget) + 1)
-		if data.field:
-			data.crops = mini(CAPACITY, int(data.crops) + 2)
+		grow(first_step if i==0 else CYCLE)
+		farm_cycle()
 		if data.pen and data.crops >= 1 and data.meat < CAPACITY:
 			data.crops -= 1
 			data.meat += 1
 		if data.auto and _blocked().is_empty():
 			data.caps -= WAGE
 			_smoke()
+	grow(data.time if total>=CYCLE else seconds)
 
 func _blocked() -> String:
 	if not data.smokehouse:
@@ -97,7 +130,7 @@ func panel() -> String:
 		var spec: Array = BUILDINGS[key]
 		var status := "gotowe" if data[spec[0]] else "%d drewna" % spec[2]
 		rows.append("%s    %s    /    %s" % [OS.get_keycode_string(key), spec[1], status])
-	rows.append("Co 20 s pole daje 2 zboża. Kurnik zamienia 1 zboże na mięso.")
+	rows.append("X przy polu • uprawa. Kurnik zamienia 1 zboże na mięso.")
 	rows.append("4    Wędź ręcznie    /    1 mięso + 1 drewno → 1 racja")
 	rows.append("5    Jan • 2 kapsle za rację    /    " + ("przydzielony" if data.auto else "wyłączony"))
 	rows.append("6    Sprzedaj rację za %d kapsli    /    Kupiec ma %d" % [PRICE, data.budget])

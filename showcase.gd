@@ -20,9 +20,24 @@ static func populate(g):
 	for n in 30:
 		var stone=g.Art.block(g,Vector3(sin(n*1.8)*9,.022,6.8+.65*cos(n*4)),Vector3(.13+.09*absf(sin(n)),.045,.12),"a18e6b")
 		stone.rotation.y=n
+	var home=g.builder.home
+	var center=Vector3(-6,0,9)
+	home.add("floor",center,0)
+	for i in 4:
+		var rot=i*PI/2
+		home.add(["door","panel","window","window"][i],center+Vector3.FORWARD.rotated(Vector3.UP,rot)*1.5,rot)
+	home.add("roof",center,0)
+	home.add("bed",center+Vector3(-.75,0,.1),0)
+	home.add("chest",center+Vector3(.68,0,.81),PI)
+	home.add("lamp",Vector3(-4,0,7.8),0)
+	home.add("well",Vector3(3.5,0,8.5),0)
+	home.rebuild()
 	g.stash=40
 	g.economy.data.caps=160
 	g.economy.data.crops=8
+	g.economy.data.rows=[4,3,0,4,2]
+	g.economy.data.growth=[0,24,0,0,0]
+	g.economy.data.farmer=false
 	g.economy.data.meat=5
 	g.economy.data.food=9
 	g.economy.data.auto=true

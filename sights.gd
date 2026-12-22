@@ -8,8 +8,12 @@ func _draw():
 		draw_rect(Rect2(480,153,320*progress,5),Color("e6bd69"))
 		return
 	var center=Vector2(640,360)
-	draw_circle(center,3.8,Color("141a1a"))
-	draw_circle(center,2.4,Color("fff3db"))
+	if game.builder.kind=="" and not Input.is_key_pressed(KEY_TAB):
+		draw_circle(center,3.8,Color("141a1a"))
+		draw_circle(center,2.4,Color("fff3db"))
+		belt()
+		farm_progress()
+	draw_rect(Rect2(19,635,339,63),Color("112125df"))
 	if game.stamina<99:
 		draw_rect(Rect2(30,687,314,4),Color("142023"))
 		draw_rect(Rect2(30,687,game.stamina*3.14,4),Color("acd891"))
@@ -19,7 +23,7 @@ func _draw():
 		var pos=Vector2(30+i*108,673)
 		draw_rect(Rect2(pos,Vector2(98,6)),Color("192727"))
 		draw_rect(Rect2(pos,Vector2(clampf(bars[i],0,100)*.98,6)),Color(colors[i]))
-		draw_string(ThemeDB.fallback_font,pos+Vector2(0,-8),["ZDROWIE","SYTOŚĆ","WODA"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,13)
+		draw_string(ThemeDB.fallback_font,pos+Vector2(0,-8),["HP","Sytość","Woda"][i]+"  %d"%ceili(bars[i]),HORIZONTAL_ALIGNMENT_LEFT,-1,14)
 	for z in game.enemies:
 		var d=z.position-game.hero.position
 		if d.length()<5:
@@ -33,3 +37,32 @@ func _draw():
 			draw_line(center+unit*8,center+unit*18,c,3,true)
 		var message="POKONANY" if game.impact.kill else "−%d HP"%game.impact.damage
 		draw_string(ThemeDB.fallback_font,center+Vector2(-80,-47+game.impact.timer*50),message,HORIZONTAL_ALIGNMENT_CENTER,160,17,c)
+
+func readout(p,t,width,color,size=14):
+	draw_string(ThemeDB.fallback_font,p,t,HORIZONTAL_ALIGNMENT_CENTER,width,size,color)
+
+func belt():
+	var inv=game.inv
+	for i in 4:
+		var id=inv.shortcuts[i]
+		var pos=Vector2(891+i*90,633)
+		var count=inv.count(id)
+		draw_rect(Rect2(pos,Vector2(84,62)),Color("112125ed"))
+		draw_rect(Rect2(pos,Vector2(84,3)),Color("7bd0ad") if count else Color("4b5c5b"))
+		readout(pos+Vector2(0,25),"%d    ×%d"%[i+1,count],84,Color("f1c282") if count else Color("849795"))
+		readout(pos+Vector2(0,49),inv.ITEMS[id][0],84,Color("eee7d4") if count else Color("849795"),13)
+
+func farm_progress():
+	var f=game.farm
+	if f.active<0: return
+	var e=game.economy.data
+	var colors=["917156","c19353","e4bf70","82c6c3","9ed672"]
+	draw_rect(Rect2(519,549,242,58),Color("112125ed"))
+	for i in 5:
+		var phase=int(e.rows[i])
+		var p=Vector2(532+i*44,594)
+		draw_rect(Rect2(p,Vector2(39,5)),Color("3a5054"))
+		var fraction=1.0-e.growth[i]/60.0 if phase==3 else 1.0
+		draw_rect(Rect2(p,Vector2(39*fraction,5)),Color(colors[phase]))
+		if i==f.active: draw_rect(Rect2(p-Vector2(2,2),Vector2(43,9)),Color.WHITE,false,1)
+	readout(Vector2(519,576),"Rząd %d   /   "%(f.active+1)+f.STAGE[int(e.rows[f.active])],242,Color("eae8d8"),16)

@@ -70,6 +70,8 @@ func go():
 	await process_frame
 	await process_frame
 	g.command(KEY_ESCAPE)
+	g.set_physics_process(false)
+	await create_timer(.48).timeout
 	g.save_game()
 	var sites=g.settlement.data.sites.duplicate(true)
 	g.free()

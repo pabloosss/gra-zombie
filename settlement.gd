@@ -126,8 +126,6 @@ func tick(dt: float) -> void:
 
 func _cycle(s: Dictionary) -> void:
 	var north: bool = g.base.position.z < -8
-	if s.field and not north and _fuel() > 0:
-		s.crops = mini(40, int(s.crops) + 1)
 	if data.miner and data.mine and data.condition > 0 and data.ore < 20 and s.caps >= 1:
 		data.ore = mini(20, int(data.ore) + (3 if north else 2))
 		data.condition -= 1

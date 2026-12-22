@@ -8,6 +8,10 @@ func go():
 	root.add_child(g)
 	assert(g.showcase and g.near_base() and g.buildings.size()==3 and g.village.people.size()==10)
 	assert(g.village.plots.size()==4 and g.job)
+	assert(g.builder.home.units.size()==10)
+	g.command(KEY_E)
+	assert(g.modal==KEY_Y)
+	g.command(KEY_ESCAPE)
 	var start=g.worker.position
 	for i in 240:
 		g._physics_process(.05)

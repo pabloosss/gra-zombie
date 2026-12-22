@@ -11,14 +11,15 @@ static func build(root:Node3D,kind:String,p:Vector3):
 			var plants=Art.joint(unit,Vector3.UP*.1,"Plants")
 			for i in 5:
 				var x=i*.55-1.1
-				Art.block(unit,Vector3(x,.13,0),Vector3(.33,.085,2.88),"563a2c")
+				Art.block(unit,Vector3(x,.13,0),Vector3(.4,.085,2.88),"563a2c").name="Soil"+str(i)
+				var row=Art.joint(plants,Vector3.UP*.075,"Row"+str(i))
 				for j in 5:
 					var z=j*.55-1.1
 					var h=.54+.12*sin(2*i+3*j)
-					Art.block(plants,Vector3(x,h*.5,z),Vector3(.054,h,.054),"8a9e3f")
-					Art.oval(plants,Vector3(x,h,z),Vector3(.144,.28,.132),"efc45a")
+					Art.block(row,Vector3(x,h*.5,z),Vector3(.054,h,.054),"8a9e3f")
+					Art.oval(row,Vector3(x,h,z),Vector3(.144,.28,.132),"efc45a")
 					for side in [-1,1]:
-						Art.block(plants,Vector3(x+.085*side,h*.52,z),Vector3(.075,.35,.1),"9cb447").rotation.z=-side*.64
+						Art.block(row,Vector3(x+.085*side,h*.52,z),Vector3(.075,.35,.1),"9cb447").rotation.z=-side*.64
 			for i in [-1,1]:
 				Art.block(unit,Vector3(i*1.48,.13,0),Vector3(.095,.22,3),"ac8049")
 				Art.block(unit,Vector3(0,.13,i*1.48),Vector3(3,.22,.095),"ac8049")

@@ -7,6 +7,7 @@ const COLORS=["e4e6d9","d89d4c","5c93ac"]
 const SUPPLIES=[{"saw":1,"kit":1,"cloth":2,"bandage":1},{"food":3,"water":2},{"scrap":2}]
 var grid=AStarGrid2D.new()
 var blockers=[]
+var fixed_count=0
 var boxes=[]
 var routes={}
 var ready_at=[0,0,0]
@@ -55,6 +56,12 @@ func setup(g):
 	grid.region=Rect2i(-50,-50,101,101)
 	grid.cell_size=Vector2(.5,.5)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	fixed_count=blockers.size()
+	rebuild()
+
+func rebuild():
+	routes.clear()
+	if not grid.is_dirty(): grid.fill_solid_region(grid.region,false)
 	grid.update()
 	for rect in blockers:
 		var r=rect.grow(.29)
