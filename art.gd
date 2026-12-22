@@ -65,11 +65,14 @@ static func person(root:Node3D, coat:String, undead=false) -> Node3D:
 	else:
 		oval(body,Vector3(0,1.78,0),Vector3(.397,.25,.42),dark)
 		block(body,Vector3(0,1.72,-.182),Vector3(.33,.041,.265),dark)
-		oval(body,Vector3(0,1.23,.26),Vector3(.59,.75,.41),"554739")
-		block(body,Vector3(0,1.17,.423),Vector3(.415,.32,.094),"766147")
-		block(body,Vector3(0,1.5,.34),Vector3(.64,.16,.17),"887554")
+		var vest=joint(body,Vector3.ZERO,"Vest")
+		block(vest,Vector3(0,1.2,0),Vector3(.57,.45,.48),"28312b")
+		var bag=joint(body,Vector3.ZERO,"Bag")
+		oval(bag,Vector3(0,1.23,.26),Vector3(.59,.75,.41),"554739")
+		block(bag,Vector3(0,1.17,.423),Vector3(.415,.32,.094),"766147")
+		block(bag,Vector3(0,1.5,.34),Vector3(.64,.16,.17),"887554")
 		for i in [-1,1]:
-			block(body,Vector3(.151*i,1.36,.452),Vector3(.052,.47,.055),"372e28")
+			block(bag,Vector3(.151*i,1.36,.452),Vector3(.052,.47,.055),"372e28")
 	return body
 
 static func hatchet(root:Node3D)->Node3D:

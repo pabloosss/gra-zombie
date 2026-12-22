@@ -5,6 +5,9 @@ func _draw():
 	var center=Vector2(640,360)
 	draw_circle(center,3.8,Color("141a1a"))
 	draw_circle(center,2.4,Color("fff3db"))
+	if game.stamina<99:
+		draw_rect(Rect2(30,687,314,4),Color("142023"))
+		draw_rect(Rect2(30,687,game.stamina*3.14,4),Color("acd891"))
 	var bars=[game.hp,game.hunger,game.thirst]
 	var colors=["e47659","e6bd69","7fcbce"]
 	for i in 3:

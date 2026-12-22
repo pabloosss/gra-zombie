@@ -31,9 +31,10 @@ var thirst=100.0
 var hp=100.0
 var clock=0.0
 var autosave=0.0
-var bottles=2
-var scrap=0
-var bandages=1
+var inv=preload("res://inventory.gd").new()
+var pack_ui=preload("res://pack_ui.gd").new()
+var stamina=100.0
+var winded=false
 var walls=[]
 var buildings={}
 var cars=[Vector3(-10,0,-9),Vector3(14,0,-3)]
@@ -41,7 +42,9 @@ var refill=[0.0,0.0]
 var stash:int:
 	get: return int(economy.data.wood)
 	set(value): economy.data.wood=value
-var wood=0
+var wood:int:
+	get: return inv.count("wood")
+	set(value): inv.bag.wood=value
 var job=false
 var cargo=false
 var bite=0.0
@@ -123,6 +126,10 @@ func _ready():
 	hint.add_theme_font_size_override("font_size",16)
 	info.position=Vector2(230,144)
 	info.visible=false
+	add_child(pack_ui)
+	pack_ui.game=self
+	pack_ui.size=Vector2(1280,720)
+	pack_ui.visible=false
 	restore()
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -151,9 +158,9 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z])
-	file.store_string(JSON.stringify({"version":2,"core":legacy,"economy":economy.data,
+	file.store_string(JSON.stringify({"version":3,"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
-		"stats":[hp,hunger,thirst,bottles,scrap,bandages,clock,refill]}))
+		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
 
 func restore():
 	if not FileAccess.file_exists(save_path): return
@@ -176,9 +183,12 @@ func restore():
 		hp=v[0]
 		hunger=v[1]
 		thirst=v[2]
-		bottles=int(v[3])
-		scrap=int(v[4])
-		bandages=int(v[5])
+		if record.has("inventory"):
+			inv.restore(record.inventory)
+		else:
+			inv.bag.water=int(v[3])
+			inv.bag.scrap=int(v[4])
+			inv.bag.bandage=int(v[5])
 		clock=v[6]
 		refill=v[7]
 		for pt in record.walls:
@@ -239,8 +249,9 @@ func command(key):
 			hp=100
 			hunger=100
 			thirst=100
-			bottles=2
-			bandages=1
+			inv.bag={"water":2,"bandage":1}
+			stamina=100
+			winded=false
 			hero.get_node("Left").visible=true
 			hero.position=base.position if base else Vector3.ZERO
 			for z in enemies:
@@ -248,14 +259,30 @@ func command(key):
 			save_game()
 		return
 	if key==KEY_ESCAPE:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if modal else Input.MOUSE_MODE_VISIBLE
 		modal=0
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		pack_ui.hide()
 		return
 	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H]:
 		if key==KEY_G and not near_base():
 			notify("Podejdź do obozu. Budowa obozu wymaga 6 drewna.")
 			return
 		modal=0 if modal==key else key
+		if modal==KEY_I:
+			pack_ui.open()
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		else:
+			pack_ui.hide()
+			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		return
+	if modal in [0,KEY_I] and key>=KEY_1 and key<=KEY_4:
+		var id=["water","food","bandage","kit"][key-KEY_1]
+		var msg=inv.use(self,id)
+		if modal:
+			pack_ui.note=msg
+			pack_ui.queue_redraw()
+		else: notify(msg)
+		save_game()
 		return
 	if modal:
 		if key>=KEY_1 and key<=KEY_6:
@@ -264,7 +291,6 @@ func command(key):
 					notify(economy.act(key))
 					refresh_buildings()
 				KEY_P: notify(family.act(key))
-				KEY_I: supplies(key)
 			save_game()
 		return
 	match key:
@@ -285,10 +311,12 @@ func command(key):
 		KEY_L:
 			for i in cars.size():
 				if hero.position.distance_to(cars[i])<3 and clock>=refill[i]:
+					var loot={"scrap":3,"cloth":2,"water":1} if i==0 else {"scrap":2,"cloth":3,"food":1}
+					if not inv.receive(loot):
+						notify("Za ciężko. Odłóż drewno w obozie klawiszem Q.")
+						return
 					refill[i]=clock+120
-					scrap+=2
-					bottles+=1
-					notify("Z wraku  +2 złomu   +1 woda")
+					notify("Wrak • 3 złomu, 2 tkaniny, woda" if i==0 else "Wrak • 2 złomu, 3 tkaniny, racja")
 					save_game()
 					return
 			notify("Podejdź do wraku. Zapasy odnawiają się co 120 s.")
@@ -303,22 +331,22 @@ func command(key):
 				stash+=wood
 				wood=0
 		KEY_T:
-			if near_base() and stash>0:
-				stash-=1
-				wood+=1
+			notify(inv.transfer(self,"wood",false))
 		KEY_X:
 			if bite>0:
 				bite=0
-				hp=maxf(1,hp-35)
+				hp=maxf(1,hp-20)
+				inv.bleeding=true
 				hero.get_node("Left").visible=false
 		_: return
 	save_game()
 
 func die():
 	dead=true
-	scrap=0
+	inv.bag.clear()
+	inv.equipped.clear()
+	inv.bleeding=false
 	modal=0
-	wood=0
 	bite=0
 	save_game()
 
@@ -354,9 +382,9 @@ func fight(dt):
 				victim=z
 				radius=dist
 		if victim:
-			victim.set_meta("hp",victim.get_meta("hp")-1)
+			victim.set_meta("hp",victim.get_meta("hp")-(2 if inv.equipped.has("blade") else 1))
 			victim.position+=(victim.position-hero.position).normalized()*.9
-			if victim.get_meta("hp")==0:
+			if victim.get_meta("hp")<=0:
 				enemies.erase(victim)
 				victim.queue_free()
 	for z in enemies:
@@ -370,6 +398,7 @@ func fight(dt):
 		if dist<=1 and bite==0:
 			if hero.get_node("Left").visible:
 				bite=18
+				hp=maxf(1,hp-(3 if inv.equipped.has("vest") else 15))
 				save_game()
 			else:
 				die()
@@ -377,30 +406,6 @@ func fight(dt):
 	if bite>0:
 		bite-=dt
 		if bite<=0: die()
-
-func supplies(key):
-	match key:
-		KEY_1:
-			if bottles>0 and thirst<100:
-				bottles-=1
-				thirst=minf(100,thirst+60)
-			else: notify("Brak wody lub pragnienie zaspokojone")
-		KEY_2:
-			if near_base() and economy.data.food>=1 and hunger<100:
-				economy.data.food-=1
-				hunger=minf(100,hunger+65)
-			else: notify("Podejdź do obozu z zapasem racji. Możesz jeść, gdy sytość spadnie.")
-		KEY_3:
-			if bandages>0 and hp<100:
-				bandages-=1
-				hp=minf(100,hp+25)
-			else: notify("Brak bandaży lub pełne zdrowie")
-		KEY_4:
-			if scrap>=2 and wood>=1:
-				scrap-=2
-				wood-=1
-				bandages+=1
-			else: notify("Potrzebujesz 2 złomu i 1 drewna")
 
 func _physics_process(dt):
 	ttl-=dt
@@ -415,6 +420,7 @@ func _physics_process(dt):
 		hunger=maxf(0,hunger-dt*.17)
 		thirst=maxf(0,thirst-dt*.23)
 		if hunger<=0 or thirst<=0: hp-=dt*1.5
+		if inv.bleeding: hp-=dt*.8
 		if hp<=0 or family.expired():
 			die()
 			return
@@ -424,15 +430,19 @@ func _physics_process(dt):
 			autosave=0
 		var dir=Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
 		moving=dir.length_squared()>0
-		if moving: stride+=dt*10
+		if stamina>=25: winded=false
+		var sprint=moving and Input.is_key_pressed(KEY_SHIFT) and not winded
+		stamina=clampf(stamina+dt*((-12 if inv.equipped.has("boots") else -20) if sprint else 13),0,100)
+		if stamina<=0: winded=true
+		if moving: stride+=dt*(14 if sprint else 10)
 		dir=dir.rotated(Vector3.UP,yaw)
-		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*5*family.speed_bonus())
+		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*(7.5 if sprint else 5.0)*family.speed_bonus())
 		if not inside_house(Vector3(next.x,0,hero.position.z)): hero.position.x=next.x
 		if not inside_house(Vector3(hero.position.x,0,next.z)): hero.position.z=next.z
 		hero.rotation.y=yaw
 		cooldown-=dt
 		if Input.is_key_pressed(KEY_E) and cooldown<=0 and nearest_tree(hero.position).position.distance_to(hero.position)<2.7:
-			wood+=1
+			if not inv.receive({"wood":1}): notify("Pełny plecak • Q przy obozie odkłada drewno")
 			cooldown=.65 if hero.get_node("Left").visible else 1.2
 		work(dt)
 		fight(dt)
@@ -446,6 +456,10 @@ func update_view():
 	var step=sin(stride) if moving else 0.0
 	var hit=sin(PI*swing/swing_length)
 	var first=view==2
+	hero.get_node("Bag").visible=inv.equipped.has("pack")
+	hero.get_node("Vest").visible=inv.equipped.has("vest")
+	axe.scale=Vector3.ONE*(1.16 if inv.equipped.has("blade") else 1.0)
+	grip.get_node("Hatchet").scale=axe.scale
 	var eye=hero.position+Vector3.UP*1.61
 	cam.rotation=Vector3(pitch if first else pitch-.115,yaw,0)
 	cam.position=eye+Vector3.UP*absf(step)*.024
@@ -479,29 +493,24 @@ func update_view():
 		if near_base(): task="F  Lena (%s)     Q  Odłóż drewno     T  Pobierz     G  Produkcja"%("drwal" if job else "czeka")
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if ttl>0: task=toast
+	for i in cars.size():
+		if ttl<=0 and hero.position.distance_to(cars[i])<3:
+			task="L   Przeszukaj wrak" if clock>=refill[i] else "Wrak • kolejne zapasy za %d s"%ceili(refill[i]-clock)
+	if inv.bleeding: task="KRWAWIENIE    •    3  Bandaż     4  Apteczka"
 	if bite>0: task="UGRYZIENIE   %d s     •     X  Amputacja lewej ręki     •     Kolejne ugryzienie jest śmiertelne"%ceili(bite)
 	hint.text=task+"\nLPM  Atak    V  Kamera    I  Plecak    M  Mapa    P  Ród    H  Pomoc"
 	if dead: hint.text="ŚMIERĆ    /    Plecak utracony, schowek ocalał.
 R  Następca lub nowa postać"
 	atlas.visible=modal==KEY_M
-	info.visible=modal!=0 and not atlas.visible
+	info.visible=modal!=0 and not atlas.visible and modal!=KEY_I
 	match modal:
-		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nWASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      X   Amputacja\nE   Drewno      L   Wrak      B   Obóz      C   Palisada\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      X   Amputacja\nE   Drewno      L   Wrak      B   Obóz      C   Palisada\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
 		KEY_M:
 			atlas.queue_redraw()
 			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
 Brązowe prostokąty oznaczają wraki.     M  Powrót"
 		KEY_G: info.text=economy.panel()
 		KEY_P: info.text=family.panel()
-		KEY_I: info.text="PLECAK     /     Zapasy i leczenie
-
-1   Pij wodę  ×%d
-2   Zjedz rację w obozie  ×%d
-3   Bandaż  ×%d    +25 HP
-4   Wykonaj opatrunek   (2 złomu i 1 drewna)
-
-Złom %d    Drewno %d    Wiek %d lat
-Zamknij panel. F7  Host LAN     J  IP ze schowka     F9  Rozłącz"%[bottles,economy.data.food,bandages,scrap,wood,family.data.age]
 	if modal and ttl>0: hint.text=toast+"\nEsc  Powrót do gry"
 	if modal and bite>0: hint.text="Pauza. Zamknij panel i naciśnij X, aby zatrzymać zakażenie."
 
