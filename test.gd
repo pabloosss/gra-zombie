@@ -12,10 +12,12 @@ func run():
 	game.save_path=PATH
 	root.add_child(game)
 	assert(game.view==2 and game.grip.visible and not game.hero.visible)
-	game.command(KEY_B)
+	game.builder.begin("camp")
+	game.builder.place()
 	assert(game.base==null)
 	game.wood=8
-	game.command(KEY_B)
+	game.builder.begin("camp")
+	game.builder.place()
 	game.command(KEY_F)
 	game.command(KEY_Q)
 	assert(game.stash==2)
@@ -24,7 +26,16 @@ func run():
 	game.command(KEY_T)
 	game.stash+=20
 	game.command(KEY_G)
-	for key in [KEY_1,KEY_2,KEY_3,KEY_5]: game.command(key)
+	game.hero.position=game.base.position
+	for key in [KEY_1,KEY_2,KEY_3]:
+		game.command(key)
+		for i in 24:
+			game.yaw=i*TAU/24
+			game.builder.update()
+			if game.builder.reason=="": break
+		game.command(KEY_ENTER)
+		game.command(KEY_G)
+	game.command(KEY_5)
 	assert(game.buildings.size()==3)
 	game.economy.tick(20)
 	assert(game.economy.data.food==1)
@@ -39,7 +50,7 @@ func run():
 		game.command(key)
 		game.update_view()
 	game.command(KEY_ESCAPE)
-	game.hero.position=Vector3.ZERO
+	game.hero.position=Vector3(0,0,6)
 	for expected in [1,2,1,2]:
 		game.command(KEY_V)
 		game.update_view()

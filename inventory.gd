@@ -114,7 +114,7 @@ func transfer(g,id,deposit,all=false):
 	return ("Odłożono " if deposit else "Pobrano ")+str(amount)+" × "+ITEMS[id][0]
 
 func buy(g,id):
-	if not g.near_base(): return "Kupiec jest przy obozie"
+	if not g.can_trade(): return "Wejdź do sklepu SKL lub podejdź do obozu"
 	if g.economy.data.caps<PRICE[id]: return "Brakuje kapsli"
 	if not receive({id:1}): return "Przekroczony udźwig"
 	g.economy.data.caps-=PRICE[id]
@@ -129,3 +129,15 @@ func restore(data):
 	equipped=data.gear
 	chest=data.chest
 	bleeding=data.bleeding
+
+const OFFERS={"wood":1,"scrap":3,"cloth":2,"water":2,"food":10,"bandage":3,"kit":12,"pack":7,"vest":10,"boots":5,"blade":6,"filter":3}
+
+func sell(g,id):
+	if not g.can_trade(): return "Wejdź do sklepu SKL lub podejdź do obozu"
+	if count(id)<1: return "Nie masz tego przedmiotu"
+	var price=OFFERS[id]
+	if g.economy.data.budget<price: return "Kupiec nie ma tylu kapsli"
+	bag[id]-=1
+	g.economy.data.budget-=price
+	g.economy.data.caps+=price
+	return "Sprzedano • %s   +%d kapsli"%[ITEMS[id][0],price]

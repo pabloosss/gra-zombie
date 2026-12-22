@@ -30,7 +30,8 @@ func go():
 	for i in 300: g.walk(z,g.district.steer(z,target),.08)
 	assert(z.position.distance_to(target)<.3)
 	g.wood=6
-	g.command(KEY_B)
+	g.builder.begin("camp")
+	g.builder.place()
 	g.stash=60
 	g.economy.data.caps=60
 	g.command(KEY_O)

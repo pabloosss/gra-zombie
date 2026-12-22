@@ -11,7 +11,8 @@ func run():
 	g.save_path=PATH
 	root.add_child(g)
 	g.wood=6
-	g.command(KEY_B)
+	g.builder.begin("camp")
+	g.builder.place()
 	g.wood=10
 	g.hero.position=g.cars[0]
 	g.command(KEY_L)

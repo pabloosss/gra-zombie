@@ -20,3 +20,11 @@ func _draw():
 		if d.length()<5:
 			var a=Vector2(d.x,d.z).rotated(game.yaw).angle()
 			draw_arc(center,68,a-.13,a+.13,10,Color("f06046"),4,true)
+	if game.impact.timer>0:
+		var c=Color("f6724f") if game.impact.kill else Color("fff3db")
+		c.a=minf(1,game.impact.timer*6)
+		for i in 4:
+			var unit=Vector2.RIGHT.rotated(PI*.25+i*PI*.5)
+			draw_line(center+unit*8,center+unit*18,c,3,true)
+		var message="POKONANY" if game.impact.kill else "−%d HP"%game.impact.damage
+		draw_string(ThemeDB.fallback_font,center+Vector2(-80,-47+game.impact.timer*50),message,HORIZONTAL_ALIGNMENT_CENTER,160,17,c)
