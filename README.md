@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.7
+# Dorzecze · prototyp 0.8
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny podgląd obecności graczy przez LAN.
 
@@ -6,8 +6,8 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 
 Code → Download ZIP → rozpakuj → Godot 4.8 Standard → Importuj → project.godot → F5. Sterowanie klawiaturą i myszą. Startujesz w FPP z siekierą. V przełącza na TPP zza ramienia. Turkusowa postać to Lena. H otwiera pomoc. Gra rusza od razu.
 
-1. Przytrzymaj E przy startowej sośnie. Po zebraniu 6 drewna naciśnij B, kliknij Obóz i ustaw zielony podgląd lewym przyciskiem myszy. Podejdź do namiotu i wciśnij F. Lena zacznie odkładać drewno do schowka.
-2. Zwróć się w stronę zombie i przytrzymaj LPM lub spację. Po pierwszym ugryzieniu w kończynę masz 45 sekund na reakcję. Otwórz N, wybierz opcję i potwierdź decyzję. Ugryzienie od tyłu zakaża tułów bez możliwości amputacji. Zatamuj krwawienie klawiszem 3. Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
+1. Obróć się w lewo do pierwszej sosny. Przytrzymaj LPM z siekierą (4 trafienia, z ulepszonym ostrzem 2). Poczekaj na upadek drzewa i wciśnij E przy pniu. Zbierzesz do 8 drewna, zależnie od udźwigu. Reszta zostaje na ziemi. Sosna odrasta po 120 s od ścięcia, jeśli drewno zostało zebrane i teren jest wolny. Stan lasu jest zapisywany lokalnie, także w trybie LAN. Po zebraniu 6 drewna naciśnij B, kliknij Obóz i ustaw zielony podgląd lewym przyciskiem myszy. Podejdź do namiotu i wciśnij F. Lena zacznie odkładać drewno do schowka.
+2. Zwróć się w stronę zombie i przytrzymaj LPM lub spację. Po pierwszym ugryzieniu w kończynę masz 45 sekund na reakcję. Z piłą w plecaku otwórz N, wybierz opcję i potwierdź klawiszem E. Ugryzienie od tyłu zakaża tułów bez możliwości amputacji. Zatamuj krwawienie klawiszem 3. Utrata ręki spowalnia pracę i ataki. Następne ugryzienie zabija.
 3. Zbieraj dalej i naciśnij Q przy namiocie. Potrzebujesz 13 drewna w schowku na trzy budynki i po 1 na każdą rację.
 4. W B wybierz i postaw pole, kurnik i wędzarnię. Powtórz B dla każdej budowli. Zamknij panel, aby minął cykl 20 sekund. Wróć do G i użyj 4, później 6, by sprzedać rację za 10 kapsli. Klawisz 5 przełącza pracę Jana za 2 kapsle od racji. Kupiec ma odnawialny budżet.
 5. W P wybierz 1, by przyjąć dorosłego dziedzica. Po śmierci wciśnij R. Dziedzic odzyskuje punkty rozwoju i otrzymuje +15% ruchu. Bez dziedzica zaczynasz nowy ród. Schowek, obóz, firma i rozwój konta pozostają w obu przypadkach.
@@ -18,7 +18,7 @@ Nowy start daje 35 sekund osłony przed atakiem. Atak kończy osłonę. Podczas 
 
 Na północy mapy są trzy otwarte budynki. Wejdź od południa i naciśnij L. MED daje leki, SKL prowiant, a POL pistolet i 12 nabojów. Po 180 s można wrócić po zapasy. Z zmienia broń, R ładuje magazynek (8), LPM strzela w kierunku celownika. Strzały przyciągają dalsze zombie w świecie gospodarza. Pistolet i amunicja są osobnym wyposażeniem postaci i przepadają przy śmierci.
 
-N otwiera kartę zdrowia. Czas na decyzję jest wstrzymany w panelu. Zakażenie kończyny w grze można zatrzymać kosztem jej utraty. Medyk przy obozie pobiera 8 kapsli (2 s). Poza obozem można zużyć apteczkę (4 s) lub bandaż (4 s, krwawienie po zabiegu). Wymagany jest zapas czasu na cały zabieg. Esc przerywa go bez pobrania kosztu. Zombie nadal się zbliżają. Utrata kończyny jest trwała dla tej postaci.
+Piłę znajdziesz w ambulatorium (L), kupisz za 8 kapsli (K) lub wykonasz z 1 drewna i 2 złomu. Jest wielorazowa. N otwiera kartę zdrowia. Czas na decyzję jest wstrzymany w panelu. Zakażenie kończyny w grze można zatrzymać kosztem jej utraty. Każda amputacja wymaga piły. Sama piła oznacza 4 s animacji, utratę 35 HP i krwawienie. Medyk przy obozie pobiera 8 kapsli (2 s). Poza obozem można zużyć apteczkę (4 s) lub bandaż (4 s, krwawienie po zabiegu). Wymagany jest zapas czasu na cały zabieg. Esc przerywa go bez pobrania kosztu. Zombie nadal się zbliżają. Utrata kończyny jest trwała dla tej postaci.
 
 W obozie przyciski w N pozwalają zamówić protezę za 3 złomu i 2 drewna lub opatrzenie ran za 8 kapsli. Utrata nogi spowalnia postać, utrata ręki spowalnia pracę. Proteza przywraca sprawność w symulacji. Leczenie nie usuwa zakażenia.
 

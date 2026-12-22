@@ -64,6 +64,7 @@ func run():
 	assert(game.bite>0)
 	game.command(KEY_X)
 	assert(game.bite>0)
+	game.inv.bag.saw=1
 	game.command(KEY_N)
 	game.pack_ui.decide("bandage")
 	game.pack_ui.decide("bandage")

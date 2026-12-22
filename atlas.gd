@@ -9,6 +9,7 @@ func _draw():
 	draw_rect(Rect2(26,26,468,468),Color("657851"))
 	draw_rect(Rect2(26,193,468,27),Color("454b48"))
 	for t in world.trees:
+		if not t.visible: continue
 		draw_circle(point(t.position),7,Color("284739"))
 	for p in world.cars:
 		draw_rect(Rect2(point(p)-Vector2(12,5),Vector2(24,10)),Color("c88055"))

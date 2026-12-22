@@ -31,6 +31,8 @@ static func flush(root):
 		mm.instance_count=list[1].size()
 		for i in mm.instance_count: mm.set_instance_transform(i,list[1][i])
 		var node=MultiMeshInstance3D.new()
+		node.name="Batch_"+color
+		if color in ["583c2e","23483c","326048","457558"]: node.set_meta("poses",list[1])
 		node.multimesh=mm
 		node.material_override=material(color)
 		if color in ["c4bc65","536936","aab461","253d37","425555"]:

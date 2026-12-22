@@ -13,7 +13,8 @@ const ITEMS={
 	"vest":["Kamizelka",2200,"Zmniejsza stratę HP po ugryzieniu o 12."],
 	"boots":["Buty",800,"Sprint zużywa o 40% mniej kondycji."],
 	"blade":["Ostrze",500,"Wzmocniona siekiera zadaje 2 obrażenia."],
-	"filter":["Filtr",250,"Nad brzegiem zbiera 2 wody. Jednorazowy."]
+	"filter":["Filtr",250,"Nad brzegiem zbiera 2 wody. Jednorazowy."],
+	"saw":["Piła",700,"Narzędzie do amputacji. N otwiera kartę zdrowia."]
 }
 const GEAR=["pack","vest","boots","blade"]
 const RECIPES={
@@ -23,9 +24,10 @@ const RECIPES={
 	"vest":{"cloth":2,"scrap":4},
 	"boots":{"cloth":2,"scrap":1},
 	"blade":{"wood":2,"scrap":3},
-	"filter":{"cloth":1,"scrap":1}
+	"filter":{"cloth":1,"scrap":1},
+	"saw":{"wood":1,"scrap":2}
 }
-const PRICE={"water":4,"food":12,"cloth":5,"scrap":6,"kit":22}
+const PRICE={"water":4,"food":12,"cloth":5,"scrap":6,"kit":22,"saw":8}
 var bag={"water":2,"bandage":2,"food":1}
 var equipped={}
 var chest={}
@@ -130,7 +132,7 @@ func restore(data):
 	chest=data.chest
 	bleeding=data.bleeding
 
-const OFFERS={"wood":1,"scrap":3,"cloth":2,"water":2,"food":10,"bandage":3,"kit":12,"pack":7,"vest":10,"boots":5,"blade":6,"filter":3}
+const OFFERS={"wood":1,"scrap":3,"cloth":2,"water":2,"food":10,"bandage":3,"kit":12,"pack":7,"vest":10,"boots":5,"blade":6,"filter":3,"saw":4}
 
 func sell(g,id):
 	if not g.can_trade(): return "Wejdź do sklepu SKL lub podejdź do obozu"

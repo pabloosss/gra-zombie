@@ -58,6 +58,7 @@ func check():
 	for car in g.cars:
 		if abs(car.x-p.x)<1.9+r and abs(car.z-p.z)<1+r: return "Wrak na drodze"
 	for tree in g.trees:
+		if not tree.visible: continue
 		if abs(tree.position.x-p.x)<r+.15 and abs(tree.position.z-p.z)<r+.15: return "Przeszkadza drzewo"
 	for id in g.buildings:
 		if g.buildings[id].position.distance_to(p)<r+LIST[id][2]: return "Zajęty teren"

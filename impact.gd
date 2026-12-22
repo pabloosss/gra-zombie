@@ -8,7 +8,7 @@ var freeze=0.0
 func _ready():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=58
-	for mode in 4:
+	for mode in 6:
 		var wav=AudioStreamWAV.new()
 		wav.format=AudioStreamWAV.FORMAT_16_BITS
 		wav.mix_rate=22050
@@ -26,6 +26,8 @@ func _ready():
 					sample=.52*sin(TAU*(145*t-182*t*t))*exp(-19*t)+noise*.42*exp(-65*t)
 					if mode==2: sample+=smooth*.65*exp(-10*t)
 				3: sample=(noise*.55+smooth*.55+sin(TAU*74*t)*.38)*exp(-17*t)
+				4: sample=(.48*sin(TAU*305*t)+.3*sin(TAU*545*t)+.4*noise)*exp(-29*t)
+				5: sample=(.5*sin(TAU*57*t)+smooth*.74)*exp(-13*t)
 			bytes.encode_s16(i*2,int(clampf(sample,-1,1)*29000))
 		wav.data=bytes
 		var channel=AudioStreamPlayer.new()

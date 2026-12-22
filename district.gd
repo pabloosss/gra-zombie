@@ -4,7 +4,7 @@ const Art=preload("res://art.gd")
 const HOUSES=[Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]
 const NAMES=["Ambulatorium","Sklep","Posterunek"]
 const COLORS=["e4e6d9","d89d4c","5c93ac"]
-const SUPPLIES=[{"kit":1,"cloth":2,"bandage":1},{"food":3,"water":2},{"scrap":2}]
+const SUPPLIES=[{"saw":1,"kit":1,"cloth":2,"bandage":1},{"food":3,"water":2},{"scrap":2}]
 var grid=AStarGrid2D.new()
 var blockers=[]
 var boxes=[]
@@ -108,4 +108,4 @@ func loot(i):
 	if i==2:
 		world.sidearm=true
 		world.reserve+=12
-	return ["Ambulatorium • apteczka, bandaż, 2 tkaniny","Sklep • 3 racje i 2 wody","Posterunek • pistolet, 12 nabojów, 2 złomu. R przeładuj, Z zmień broń."][i]
+	return ["Ambulatorium • piła, apteczka, bandaż, 2 tkaniny","Sklep • 3 racje i 2 wody","Posterunek • pistolet, 12 nabojów, 2 złomu. R przeładuj, Z zmień broń."][i]

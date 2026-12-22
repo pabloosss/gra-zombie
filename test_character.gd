@@ -35,6 +35,7 @@ func go():
 	g.command(KEY_I)
 	g.enemies[0].position=g.hero.position
 	g.infected(g.enemies[0])
+	g.inv.bag.saw=1
 	g.command(KEY_N)
 	await process_frame
 	await process_frame

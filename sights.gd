@@ -2,6 +2,11 @@ extends Control
 var game
 func _draw():
 	if game.modal or game.dead: return
+	if game.procedure>0:
+		var progress=1.0-game.procedure/(2.0 if game.procedure_cost=="doctor" else 4.0)
+		draw_rect(Rect2(480,153,320,5),Color("142023"))
+		draw_rect(Rect2(480,153,320*progress,5),Color("e6bd69"))
+		return
 	var center=Vector2(640,360)
 	draw_circle(center,3.8,Color("141a1a"))
 	draw_circle(center,2.4,Color("fff3db"))

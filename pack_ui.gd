@@ -61,6 +61,9 @@ func page(i):
 	note=""
 
 func action(kind,id):
+	if kind=="use" and id=="saw":
+		page(5)
+		return
 	match kind:
 		"use": note=inv.use(game,id)
 		"discard":
@@ -92,6 +95,10 @@ func _gui_input(event):
 func glyph(k,p,c):
 	draw_set_transform(p)
 	match k:
+		"saw":
+			draw_rect(Rect2(-21,-7,11,15),GOLD,false,3)
+			draw_rect(Rect2(-10,-6,30,10),c)
+			for i in 6: draw_line(Vector2(-9+i*5,4),Vector2(-7+i*5,8),c,2)
 		"bandage","kit":
 			draw_rect(Rect2(-4,-13,8,26),c)
 			draw_rect(Rect2(-13,-4,26,8),c)
@@ -164,17 +171,24 @@ func health():
 			line(746,396,"Zakażenie tułowia jest śmiertelne.")
 			line(746,433,"Możesz jeszcze odłożyć przedmioty w obozie.",MUTED)
 			return
-		line(746,378,"Amputacja • trwała utrata lewej "+("nogi" if g.wound=="noga" else "ręki"))
-		line(746,407,"Bez protezy ruch wolniejszy o 48%." if g.wound=="noga" else "Bez protezy wolniejsze ataki i zbieranie drewna.",MUTED,16)
+		line(746,378,"Amputacja piłą • trwała utrata lewej "+("nogi" if g.wound=="noga" else "ręki"))
+		line(746,407,"Bez protezy ruch wolniejszy o 48%." if g.wound=="noga" else "Bez protezy wolniejsze ataki i ścinanie drzew.",MUTED,16)
+		if not inv.count("saw"):
+			line(746,454,"Brak piły w plecaku",GOLD,20)
+			line(746,488,"Ambulatorium lub sklep • 8 kapsli u kupca.")
+			line(746,522,"Wytwarzanie • 1 drewno i 2 złomu.",MUTED)
+			return
+
 		if confirm!="":
-			line(746,448,{"doctor":"Medyk • 8 kapsli • 2 s • −10 HP","bandage":"Bandaż • 4 s • −20 HP i krwawienie","kit":"Apteczka • 4 s • −10 HP"}[confirm],GOLD)
+			line(746,448,{"saw":"Sama piła • 4 s • −35 HP i krwawienie","doctor":"Medyk • 8 kapsli • 2 s • −10 HP","bandage":"Bandaż • 4 s • −20 HP i krwawienie","kit":"Apteczka • 4 s • −10 HP"}[confirm],GOLD)
 			line(746,479,"Postać pozostanie na miejscu. Zombie nadal się ruszają.",MUTED,15)
-			button(746,503,270,"Potwierdź amputację",decide.bind(confirm),true)
+			button(746,503,270,"E   Potwierdź amputację",decide.bind(confirm),true)
 			button(1030,503,160,"Anuluj",page.bind(5))
 		else:
 			button(746,426,464,"Medyk w obozie   /   8 kapsli   •   2 s",decide.bind("doctor"))
 			button(746,475,464,"Apteczka   ×%d   /   4 s"%inv.count("kit"),decide.bind("kit"))
 			button(746,524,464,"Bandaż   ×%d   /   4 s   •   krwawienie"%inv.count("bandage"),decide.bind("bandage"))
+			button(746,573,464,"Sama piła   /   4 s   •   −35 HP i krwawienie",decide.bind("saw"))
 	else:
 		line(746,357,"LECZENIE W OBOZIE",MINT,15)
 		button(746,382,455,"Medyk   /   8 kapsli   •   +45 HP i opatrunek",consult.bind(KEY_2))
@@ -231,18 +245,18 @@ func _draw():
 		draw_rect(Rect2(121,y-10,clampf(values[i],0,100)*1.25,7),Color(["e47f67","a9cc7d","efbf75","7cbfcf"][i]))
 		line(258,y,str(ceili(values[i])),TEXT,14)
 	line(332,128,"PPM   /   "+["Użyj lub załóż","Wybierz","Przenieś","Sprzedaj","Wybierz","Wybierz","Wybierz"][tab],MUTED,14)
-	for n in 12:
-		draw_rect(Rect2(330+(n%3)*128,145+floori(n/3.0)*87,121,80),Color("192a30"))
+	for n in 15:
+		draw_rect(Rect2(330+(n%3)*128,145+floori(n/3.0)*70,121,65),Color("192a30"))
 	var j=0
 	for k in inv.ITEMS:
 		if inv.count(k)==0 and (tab!=2 or inv.stored(game,k)==0): continue
 		var x=330+(j%3)*128
-		var y=145+floori(j/3.0)*87
-		tile(x,y,121,80,select.bind(k),item==k)
+		var y=145+floori(j/3.0)*70
+		tile(x,y,121,65,select.bind(k),item==k)
 		hits.back().append(k)
-		glyph(k,Vector2(x+29,y+27),TEXT if inv.count(k)>0 else MUTED)
+		glyph(k,Vector2(x+29,y+22),TEXT if inv.count(k)>0 else MUTED)
 		line(x+56,y+33,str(inv.count(k)) if tab!=2 else "%d/%d"%[inv.count(k),inv.stored(game,k)],GOLD,15)
-		line(x+10,y+68,inv.ITEMS[k][0],TEXT,14)
+		line(x+10,y+56,inv.ITEMS[k][0],TEXT,14)
 		j+=1
 	line(332,515,"SPRZĘT    /    KLIKNIJ, ABY ZDJĄĆ",MUTED,14)
 	for i in 4:
@@ -290,7 +304,7 @@ func _draw():
 			var y=212
 			for k in inv.PRICE:
 				button(746,y,390,"Kup   %s    /    %d kapsli"%[inv.ITEMS[k][0],inv.PRICE[k]],action.bind("buy",k))
-				y+=49
+				y+=43
 			line(746,489,"Wybierz przedmiot z plecaka, aby sprzedać",MUTED,16)
 			if inv.count(item)>0:
 				button(746,504,450,"Sprzedaj  %s   /   +%d kapsli"%[inv.ITEMS[item][0],inv.OFFERS[item]],action.bind("sell",item),true)

@@ -8,6 +8,8 @@ var cam=Camera3D.new()
 var hud=Label.new()
 var hint=Label.new()
 var enemies:Array[Node3D]=[]
+var forest=preload("res://forest.gd").new()
+var treatment=preload("res://treatment.gd").new()
 var trees:Array[Node3D]=[]
 const Structures=preload("res://structures.gd")
 var economy=preload("res://economy.gd").new()
@@ -153,6 +155,8 @@ func _ready():
 			Art.instance_at(p+Vector3.UP*(2.5+j*.9)*scale_factor,Vector3(width,2,width)*scale_factor,["23483c","326048","457558"][j],true)
 	Art.outskirts(self)
 	Art.flush(self)
+	forest.setup(self)
+	treatment.setup(self)
 	district.setup(self)
 	for label in [hud,hint,info,banner,perf]:
 		add_child(label)
@@ -207,7 +211,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y])
-	writer.submit(save_path,JSON.stringify({"version":6,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"version":7,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -274,6 +278,7 @@ func restore():
 		clock+=elapsed
 		if elapsed>60: notify("Powrót po %d min  •  Wiek i produkcja zaktualizowane"%int(elapsed/60))
 		refresh_buildings()
+		forest.restore(record.get("forest",{}))
 		save_game()
 
 func _exit_tree():
@@ -289,9 +294,10 @@ func near_base():
 	return base and hero.position.distance_to(base.position)<3.8
 
 func nearest_tree(p:Vector3)->Node3D:
-	var best=trees[0]
+	var best:Node3D
 	for t in trees:
-		if p.distance_squared_to(t.position)<p.distance_squared_to(best.position): best=t
+		if not t.visible: continue
+		if not best or p.distance_squared_to(t.position)<p.distance_squared_to(best.position): best=t
 	return best
 
 func _unhandled_key_input(e:InputEvent):
@@ -299,6 +305,7 @@ func _unhandled_key_input(e:InputEvent):
 	command(e.keycode)
 
 func _input(e):
+	if procedure>0: return
 	if not modal and not dead and e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		yaw-=e.relative.x*.003
 		pitch=clampf(pitch-e.relative.y*.003,-.9,.45)
@@ -347,6 +354,9 @@ func command(key):
 		if key==KEY_ESCAPE:
 			procedure=0
 			notify("Przerwano zabieg • zakażenie nadal postępuje")
+		return
+	if key==KEY_E and modal==KEY_I and pack_ui.tab==5 and pack_ui.confirm!="":
+		pack_ui.decide(pack_ui.confirm)
 		return
 	if key==KEY_N:
 		builder.stop()
@@ -417,6 +427,7 @@ func command(key):
 			save_game()
 		return
 	match key:
+		KEY_E: forest.collect()
 		KEY_V:
 			view=1 if view==2 else 2
 			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -492,7 +503,9 @@ func walk(actor:Node3D,target:Vector3,step:float):
 
 func work(dt):
 	if not job or stash>=100: return
-	var goal=base.to_global(Vector3.RIGHT*2) if cargo else nearest_tree(base.position).position
+	var tree=nearest_tree(base.position) if not cargo else null
+	if not cargo and not tree: return
+	var goal=base.to_global(Vector3.RIGHT*2) if cargo else tree.position
 	walk(worker,district.steer(worker,goal),dt*2.6)
 	if worker.position.distance_to(goal)<.3:
 		harvest+=dt
@@ -514,15 +527,17 @@ func heal_successor():
 
 func start_procedure(method):
 	if dead or bite<=0 or wound=="tułów" or procedure>0: return "Brak możliwości zabiegu"
+	if inv.count("saw")<1: return "Potrzebujesz piły w plecaku"
 	var duration=2.0 if method=="doctor" else 4.0
 	if bite<=duration: return "Za późno na ten zabieg"
 	if method=="doctor":
 		if not near_base() or economy.data.caps<8: return "Medyk wymaga obozu i 8 kapsli"
-	elif method not in ["kit","bandage"] or not inv.count(method):
+	elif method!="saw" and (method not in ["kit","bandage"] or not inv.count(method)):
 		return "Brakuje wybranego wyposażenia"
 	command(KEY_ESCAPE)
 	procedure_cost=method
 	procedure=duration
+	held=true
 	pending=false
 	buffer=0
 	return ""
@@ -536,10 +551,10 @@ func treatment_tick(dt):
 	bite-=dt
 	if procedure>0: return
 	if procedure_cost=="doctor": economy.data.caps-=8
-	else: inv.bag[procedure_cost]-=1
+	elif procedure_cost!="saw": inv.bag[procedure_cost]-=1
 	bite=0
-	inv.bleeding=procedure_cost=="bandage"
-	hp=maxf(1,hp-(20 if inv.bleeding else 10))
+	inv.bleeding=procedure_cost in ["bandage","saw"]
+	hp=maxf(1,hp-{"saw":35,"bandage":20}.get(procedure_cost,10))
 	if wound=="noga": leg_lost=true
 	else: hero.get_node("Left").visible=false
 	notify("Zakażenie zatrzymane • "+("krwawienie" if inv.bleeding else "rana zabezpieczona"))
@@ -618,6 +633,7 @@ func melee():
 			victim=z
 			radius=dist
 	if victim: strike(victim,2 if inv.equipped.has("blade") else 1,false)
+	else: forest.chop()
 
 func fight(dt):
 	noise_timer=maxf(0,noise_timer-dt)
@@ -683,6 +699,7 @@ func _physics_process(dt):
 			update_view()
 			return
 		clock+=dt
+		forest.tick(dt)
 		family.tick(dt)
 		if base:
 			economy.tick(dt)
@@ -713,13 +730,10 @@ func _physics_process(dt):
 		record_stats.distance+=previous.distance_to(hero.position)
 		hero.rotation.y=yaw
 		cooldown-=dt
-		if Input.is_key_pressed(KEY_E) and cooldown<=0 and nearest_tree(hero.position).position.distance_to(hero.position)<2.7:
-			if not inv.receive({"wood":1}): notify("Pełny plecak • Q przy obozie odkłada drewno")
-			cooldown=.65 if hero.get_node("Left").visible or prosthesis else 1.2
 		work(dt)
 		if safe>0:
 			safe=maxf(0,safe-dt)
-			if builder.kind=="" and (buffer>0 or Input.is_key_pressed(KEY_SPACE)): safe=0
+			if builder.kind=="" and (buffer>0 or Input.is_key_pressed(KEY_SPACE) or (not held and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))): safe=0
 		if safe<=0: fight(dt)
 		elif net.hosting(): advance_horde(dt)
 		wave-=dt if safe<=0 else 0
@@ -742,11 +756,11 @@ func update_view():
 	grip.get_node("Hatchet").visible=not firing
 	hero.get_node("LegL").visible=not leg_lost
 	if firing: hit*=.09
-	banner.position.y=232 if dead or procedure>0 else 96
+	banner.position.y=232 if dead else (38 if procedure>0 else 96)
 	banner.visible=not modal and (dead or bite>0)
 	if dead: banner.text="KONIEC ŻYCIA\nPlecak przepadł. Obóz i schowek zostały.\n[ R ]   Przejmij następcę lub zacznij nowy ród"
 	elif procedure>0:
-		banner.text="ZABIEG   /   %.1f s\nEsc   Przerwij"%procedure
+		banner.text="AMPUTACJA   /   %s   •   %.1f s\nEsc   Przerwij"%[wound,procedure]
 	elif bite>0:
 		banner.text="UGRYZIENIE   /   %s   •   %d s\n%s"%[wound,ceili(bite),"Zakażenie tułowia • brak ratunku" if wound=="tułów" else "N   Sprawdź obrażenia i dostępne leczenie"]
 	perf.visible=debug
@@ -781,6 +795,7 @@ func update_view():
 		var shuffle=sin(clock*5+z.get_index())*.27
 		z.get_node("LegL").rotation.x=shuffle
 		z.get_node("LegR").rotation.x=-shuffle
+	treatment.animate(self)
 	sights.queue_redraw()
 	var hour=fmod(8+clock/75,24)
 	cam.environment.ambient_light_energy=.55 if hour>=6 and hour<21 else .28
@@ -788,11 +803,13 @@ func update_view():
 	if sidearm: hud.text+="   /   %s  %d + %d"%["Pistolet" if firing else "Siekiera",magazine,reserve]
 	if safe>0 and not dead: hud.text+="   •   Osłona %d s"%ceili(safe)
 	hint.position=Vector2(22,614) if modal or dead else Vector2(382,649)
-	var task="Przytrzymaj E przy sośnie  •  Zbierz 6 drewna  •  B  Rozbij obóz"
+	var task="LPM  Ścinaj sosny   •   E  Zbierz drewno   •   B  Obóz (6)"
 	if base:
 		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]
 		if near_base(): task="F  Lena (%s)     Q  Odłóż drewno     T  Pobierz     G  Produkcja"%("drwal" if job else "czeka")
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
+	if not firing and forest.aimed()>=0: task="Sosna   •   Przytrzymaj LPM, aby ściąć"
+	if forest.nearby()>=0: task="E   Zbierz drewno przy pniu"
 	if ttl>0: task=toast
 	for i in cars.size():
 		if ttl<=0 and hero.position.distance_to(cars[i])<3:
@@ -815,7 +832,7 @@ R  Następca lub nowa postać"
 	info.visible=modal!=0 and not atlas.visible and modal!=KEY_I
 	match modal:
 		KEY_O: info.text=settlement.panel()
-		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nE   Drewno      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nLPM   Ścinaj      E   Zbierz      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
 		KEY_M:
 			atlas.queue_redraw()
 			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
@@ -839,7 +856,7 @@ func inside_house(p:Vector3):
 func obstructed(p:Vector3):
 	if p.y<.24: return true
 	for t in trees:
-		if absf(p.x-t.position.x)<.42 and absf(p.z-t.position.z)<.42: return true
+		if t.visible and absf(p.x-t.position.x)<.42 and absf(p.z-t.position.z)<.42: return true
 	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
 		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35 and p.y<4: return true
 	if base and p.distance_to(base.position+Vector3(0,1,-1.6))<1.46: return true

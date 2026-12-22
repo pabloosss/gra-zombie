@@ -59,6 +59,7 @@ func run():
 	g.enemies[0].position=g.hero.position
 	g.fight(.1)
 	assert(g.hp==97)
+	g.inv.bag.saw=1
 	g.command(KEY_N)
 	g.pack_ui.decide("bandage")
 	g.pack_ui.decide("bandage")
