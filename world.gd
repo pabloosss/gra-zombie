@@ -48,6 +48,9 @@ var wood:int:
 var job=false
 var cargo=false
 var bite=0.0
+var procedure=0.0
+var procedure_cost=""
+var record_stats={"kills":0,"shots":0,"distance":0.0,"seconds":0.0}
 var dead=false
 var cooldown=0.0
 var swing=0.0
@@ -204,7 +207,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y])
-	writer.submit(save_path,JSON.stringify({"version":5,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"version":6,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -224,6 +227,7 @@ func restore():
 	hero.position=Vector3(a[9],0,a[10])
 	if district.blocked(hero.position): hero.position.z+=3
 	if record is Dictionary:
+		record_stats.merge(record.get("record_stats",{}),true)
 		economy.data.merge(record.economy,true)
 		settlement.data.merge(record.get("settlement",{}),true)
 		district.ready_at=record.get("ready",[0,0,0])
@@ -330,7 +334,7 @@ func command(key):
 			hp=100
 			hunger=100
 			thirst=100
-			inv.bag={"water":2,"bandage":1}
+			inv.bag={"water":2,"bandage":2}
 			stamina=100
 			winded=false
 			heal_successor()
@@ -338,6 +342,20 @@ func command(key):
 			for z in enemies:
 				if not net.is_guest() and z.position.distance_to(hero.position)<6: z.position=Vector3(-21,0,-20)
 			save_game()
+		return
+	if procedure>0:
+		if key==KEY_ESCAPE:
+			procedure=0
+			notify("Przerwano zabieg • zakażenie nadal postępuje")
+		return
+	if key==KEY_N:
+		builder.stop()
+		if modal==KEY_I and pack_ui.tab==5:
+			command(KEY_ESCAPE)
+		else:
+			if modal!=KEY_I: command(KEY_I)
+			pack_ui.page(5)
+			pack_ui.queue_redraw()
 		return
 	if builder.kind!="":
 		if key==KEY_R: builder.turn=(builder.turn+1)%4
@@ -356,7 +374,7 @@ func command(key):
 		modal=0
 		pack_ui.hide()
 		return
-	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H,KEY_O,KEY_N]:
+	if key in [KEY_G,KEY_I,KEY_M,KEY_P,KEY_H,KEY_O]:
 		if key==KEY_G and not near_base():
 			notify("Podejdź do obozu. Budowa obozu wymaga 6 drewna.")
 			return
@@ -389,7 +407,6 @@ func command(key):
 						builder.begin(id)
 					else: notify(economy.act(key))
 				KEY_O: notify(settlement.act(key))
-				KEY_N: medical(key)
 				KEY_P:
 					if key==KEY_9 and (bite>0 or inv.bleeding):
 						notify("Najpierw opanuj obrażenia.")
@@ -449,18 +466,12 @@ func command(key):
 				wood=0
 		KEY_T:
 			notify(inv.transfer(self,"wood",false))
-		KEY_X:
-			if bite>0 and wound!="tułów":
-				bite=0
-				hp=maxf(1,hp-20)
-				inv.bleeding=true
-				if wound=="noga": leg_lost=true
-				else: hero.get_node("Left").visible=false
 		_: return
 	save_game()
 
 func die():
 	dead=true
+	procedure=0
 	builder.stop()
 	pending=false
 	firing=false
@@ -493,6 +504,7 @@ func work(dt):
 			cargo=not cargo
 
 func heal_successor():
+	record_stats={"kills":0,"shots":0,"distance":0.0,"seconds":0.0}
 	hp=100
 	leg_lost=false
 	prosthesis=false
@@ -500,11 +512,47 @@ func heal_successor():
 	wound="ręka"
 	safe=12.0
 
+func start_procedure(method):
+	if dead or bite<=0 or wound=="tułów" or procedure>0: return "Brak możliwości zabiegu"
+	var duration=2.0 if method=="doctor" else 4.0
+	if bite<=duration: return "Za późno na ten zabieg"
+	if method=="doctor":
+		if not near_base() or economy.data.caps<8: return "Medyk wymaga obozu i 8 kapsli"
+	elif method not in ["kit","bandage"] or not inv.count(method):
+		return "Brakuje wybranego wyposażenia"
+	command(KEY_ESCAPE)
+	procedure_cost=method
+	procedure=duration
+	pending=false
+	buffer=0
+	return ""
+
+func treatment_tick(dt):
+	if procedure<=0: return
+	if bite<=minf(dt,procedure):
+		die()
+		return
+	procedure=maxf(0,procedure-dt)
+	bite-=dt
+	if procedure>0: return
+	if procedure_cost=="doctor": economy.data.caps-=8
+	else: inv.bag[procedure_cost]-=1
+	bite=0
+	inv.bleeding=procedure_cost=="bandage"
+	hp=maxf(1,hp-(20 if inv.bleeding else 10))
+	if wound=="noga": leg_lost=true
+	else: hero.get_node("Left").visible=false
+	notify("Zakażenie zatrzymane • "+("krwawienie" if inv.bleeding else "rana zabezpieczona"))
+	save_game()
+
 func medical(key):
 	if not near_base():
 		notify("Podejdź do obozu")
 		return
 	if key==KEY_1:
+		if inv.bleeding:
+			notify("Najpierw opanuj krwawienie")
+			return
 		if prosthesis or (not leg_lost and hero.get_node("Left").visible):
 			notify("Proteza nie jest potrzebna")
 		elif inv.count("scrap")>=3 and wood>=2:
@@ -529,6 +577,7 @@ func shoot():
 	if not magazine:
 		notify("Pusto • R przeładuj lub Z wyciągnij siekierę")
 		return
+	record_stats.shots+=1
 	impact.sound(3)
 	magazine-=1
 	noise_timer=8
@@ -551,13 +600,14 @@ func infected(z):
 		return
 	var angle=hero.position.direction_to(z.position).rotated(Vector3.UP,-yaw)
 	wound="tułów" if angle.z>.75 else ("noga" if angle.x>.38 else "ręka")
-	bite=18
+	bite=45
 	hp=maxf(1,hp-(3 if inv.equipped.has("vest") else 15))
 	save_game()
 
 func strike(victim,amount,gunshot):
 	impact.contact(victim,amount,gunshot)
 	net.strike(victim,amount)
+	if impact.kill and not net.is_guest(): record_stats.kills+=1
 
 func melee():
 	var victim:Node3D
@@ -626,6 +676,12 @@ func _physics_process(dt):
 		update_view()
 		return
 	if not dead:
+		record_stats.seconds+=dt
+		if procedure>0:
+			advance_horde(dt)
+			treatment_tick(dt)
+			update_view()
+			return
 		clock+=dt
 		family.tick(dt)
 		if base:
@@ -650,9 +706,11 @@ func _physics_process(dt):
 		if stamina<=0: winded=true
 		if moving: stride+=dt*(14 if sprint else 10)
 		dir=dir.rotated(Vector3.UP,yaw)
+		var previous=hero.position
 		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*(7.5 if sprint else 5.0)*family.speed_bonus()*(.52 if leg_lost and not prosthesis else 1.0))
 		if not district.blocked(Vector3(next.x,0,hero.position.z)): hero.position.x=next.x
 		if not district.blocked(Vector3(hero.position.x,0,next.z)): hero.position.z=next.z
+		record_stats.distance+=previous.distance_to(hero.position)
 		hero.rotation.y=yaw
 		cooldown-=dt
 		if Input.is_key_pressed(KEY_E) and cooldown<=0 and nearest_tree(hero.position).position.distance_to(hero.position)<2.7:
@@ -682,16 +740,18 @@ func update_view():
 	gun_tpp.visible=firing
 	axe.visible=not firing
 	grip.get_node("Hatchet").visible=not firing
-	hero.get_node("LegL").visible=not leg_lost or prosthesis
+	hero.get_node("LegL").visible=not leg_lost
 	if firing: hit*=.09
+	banner.position.y=232 if dead or procedure>0 else 96
 	banner.visible=not modal and (dead or bite>0)
 	if dead: banner.text="KONIEC ŻYCIA\nPlecak przepadł. Obóz i schowek zostały.\n[ R ]   Przejmij następcę lub zacznij nowy ród"
+	elif procedure>0:
+		banner.text="ZABIEG   /   %.1f s\nEsc   Przerwij"%procedure
 	elif bite>0:
-		banner.text="UGRYZIENIE   /   %s   •   %d s\n%s"%[wound,ceili(bite),"Zakażenie tułowia • brak ratunku" if wound=="tułów" else "X   Amputuj, następnie 3   Załóż bandaż"]
+		banner.text="UGRYZIENIE   /   %s   •   %d s\n%s"%[wound,ceili(bite),"Zakażenie tułowia • brak ratunku" if wound=="tułów" else "N   Sprawdź obrażenia i dostępne leczenie"]
 	perf.visible=debug
 	if debug: perf.text="FPS %d   Obiekty %d   Zapis za %d s   Zombie %d"%[Engine.get_frames_per_second(),get_tree().get_node_count(),ceili(10-autosave),enemies.size()]
-	hero.get_node("Bag").visible=inv.equipped.has("pack")
-	hero.get_node("Vest").visible=inv.equipped.has("vest")
+	Art.outfit(hero,self)
 	axe.scale=Vector3.ONE*(1.16 if inv.equipped.has("blade") else 1.0)
 	grip.get_node("Hatchet").scale=axe.scale
 	var eye=hero.position+Vector3.UP*1.61
@@ -755,9 +815,7 @@ R  Następca lub nowa postać"
 	info.visible=modal!=0 and not atlas.visible and modal!=KEY_I
 	match modal:
 		KEY_O: info.text=settlement.panel()
-		KEY_N:
-			info.text="ZDROWIE   /   %d HP\nLewa ręka • %s     Lewa noga • %s\n%s    /    %s\n1   Proteza przy obozie • 3 złomu i 2 drewna\n2   Medyk przy obozie • 8 kapsli • +45 HP i opatrunek\nPo ugryzieniu w kończynę zamknij panel i wciśnij X."%[hp,"sprawna" if hero.get_node("Left").visible else "utracona","utracona" if leg_lost else "sprawna","Proteza założona" if prosthesis else "Bez protezy","Krwawienie" if inv.bleeding else "Bez krwawienia"]
-		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      X   Amputacja\nE   Drewno      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nE   Drewno      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nF   Praca Leny      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      P   Ród      M   Mapa\nF7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
 		KEY_M:
 			atlas.queue_redraw()
 			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
@@ -767,7 +825,7 @@ MED  Ambulatorium    SKL  Sklep    POL  Posterunek.     M  Powrót"
 	if modal and modal!=KEY_I:
 		info.text+="\n\nPAUZA LOKALNA    /    Esc  Wróć do gry"
 	if modal and ttl>0: hint.text=toast+"\nEsc  Powrót do gry"
-	if modal and bite>0: hint.text="Pauza. Zamknij panel, aby wrócić do gry."
+	if modal and bite>0: hint.text="N   Zdrowie i leczenie"
 
 func direction():
 	var d=(base.position-hero.position).rotated(Vector3.UP,-yaw)

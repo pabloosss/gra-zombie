@@ -24,8 +24,8 @@ func _process(dt):
 		print("Death prompt at ",elapsed)
 		g.command(KEY_R)
 		restored=true
-	if elapsed>72:
-		assert(restored and not g.dead and g.clock>70 and saves>=6)
+	if elapsed>100:
+		assert(restored and not g.dead and g.clock>97 and saves>=6)
 		g.free()
 		var snapshot=JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		assert(not snapshot.core[5])

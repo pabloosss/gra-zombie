@@ -213,3 +213,23 @@ static func pistol(parent:Node3D):
 	block(gun,Vector3(0,-.013,0),Vector3(.055,.175,.08),"242628").rotation.x=-.22
 	block(gun,Vector3(0,.126,-.17),Vector3(.011,.013,.024),"e3b571")
 	return gun
+
+static func outfit(body,g):
+	if not body.has_node("ArtificialArm"):
+		var arm=joint(body,Vector3(-.32,1.39,0),"ArtificialArm")
+		block(arm,Vector3(0,-.28,0),Vector3(.1,.57,.13),"899a97")
+		oval(arm,Vector3(0,-.32,0),Vector3(.17,.14,.18),"413d36")
+		block(arm,Vector3(0,-.61,0),Vector3(.12,.14,.13),"343d40")
+		var leg=joint(body,Vector3(-.128,.86,0),"ArtificialLeg")
+		block(leg,Vector3(0,-.39,0),Vector3(.12,.73,.12),"9ba8a3")
+		oval(leg,Vector3(0,-.4,0),Vector3(.17,.18,.19),"463a33")
+		block(leg,Vector3(0,-.78,-.04),Vector3(.19,.14,.31),"303735")
+		for id in ["LegL","LegR"]:
+			var boot=block(body.get_node(id),Vector3(0,-.71,-.045),Vector3(.216,.28,.346),"805336")
+			boot.name="Boot"
+	body.get_node("Bag").visible=g.inv.equipped.has("pack")
+	body.get_node("Vest").visible=g.inv.equipped.has("vest")
+	body.get_node("ArtificialArm").visible=g.prosthesis and not g.hero.get_node("Left").visible
+	body.get_node("ArtificialLeg").visible=g.prosthesis and g.leg_lost
+	for id in ["LegL","LegR"]:
+		body.get_node(id+"/Boot").visible=g.inv.equipped.has("boots")

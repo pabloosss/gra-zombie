@@ -51,13 +51,16 @@ func go():
 	z.position=Vector3.RIGHT*.7
 	g.infected(z)
 	assert(g.wound=="noga")
-	g.command(KEY_X)
+	g.command(KEY_N)
+	g.pack_ui.decide("bandage")
+	g.pack_ui.decide("bandage")
+	g.treatment_tick(4)
 	assert(g.leg_lost)
 	g.wood=2
 	g.inv.bag.scrap=3
 	g.command(KEY_N)
-	g.command(KEY_1)
-	g.command(KEY_2)
+	g.pack_ui.consult(KEY_2)
+	g.pack_ui.consult(KEY_1)
 	assert(g.prosthesis and not g.inv.bleeding)
 	g.free()
 	g=scene.instantiate()

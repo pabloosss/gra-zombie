@@ -23,10 +23,10 @@ func go():
 	await process_frame
 	await process_frame
 	print("hits ",g.pack_ui.hits.size())
-	await click(700,230)
+	await click(800,230)
 	print("balance ",g.economy.data.caps," ",g.pack_ui.note)
 	assert(g.inv.count("water")==3 and g.economy.data.caps==6)
-	await click(139,192,MOUSE_BUTTON_RIGHT)
+	await click(360,192,MOUSE_BUTTON_RIGHT)
 	print(g.pack_ui.note)
 	assert(g.inv.count("water")==2 and g.economy.data.caps==8)
 	g.command(KEY_I)
@@ -35,7 +35,7 @@ func go():
 	g.command(KEY_B)
 	await process_frame
 	await process_frame
-	await click(708,236)
+	await click(800,236)
 	assert(g.builder.kind=="camp")
 	for i in 16:
 		g.yaw=i*TAU/16
@@ -57,6 +57,7 @@ func go():
 		assert(g.builder.kind=="")
 	var placement=g.builder.snapshot()
 	g.free()
+	await create_timer(.1).timeout
 	g=load("res://world.tscn").instantiate()
 	g.save_path=PATH
 	root.add_child(g)
@@ -73,8 +74,9 @@ func go():
 	z.position=Vector3(0,0,-2)
 	g.melee()
 	assert(g.impact.kill and not g.enemies.has(z))
-	await create_timer(.38).timeout
+	await create_timer(.55).timeout
 	g.free()
+	await create_timer(.1).timeout
 	DirAccess.remove_absolute(PATH)
 	print("PASS shop and placement")
 	quit()

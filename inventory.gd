@@ -26,7 +26,7 @@ const RECIPES={
 	"filter":{"cloth":1,"scrap":1}
 }
 const PRICE={"water":4,"food":12,"cloth":5,"scrap":6,"kit":22}
-var bag={"water":2,"bandage":1,"food":1}
+var bag={"water":2,"bandage":2,"food":1}
 var equipped={}
 var chest={}
 var bleeding=false

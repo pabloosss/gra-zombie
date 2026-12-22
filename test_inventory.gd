@@ -59,7 +59,10 @@ func run():
 	g.enemies[0].position=g.hero.position
 	g.fight(.1)
 	assert(g.hp==97)
-	g.command(KEY_X)
+	g.command(KEY_N)
+	g.pack_ui.decide("bandage")
+	g.pack_ui.decide("bandage")
+	g.treatment_tick(4)
 	assert(g.inv.bleeding)
 	g.command(KEY_3)
 	assert(not g.inv.bleeding and g.hp==100)
