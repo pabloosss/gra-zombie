@@ -21,6 +21,26 @@ func run():
 	for i in 100: game.work(.1)
 	assert(game.stash>2)
 	game.command(KEY_T)
+	game.stash+=20
+	game.command(KEY_G)
+	for key in [KEY_1,KEY_2,KEY_3,KEY_5]: game.command(key)
+	assert(game.buildings.size()==3)
+	game.economy.tick(20)
+	assert(game.economy.data.food==1)
+	game.command(KEY_6)
+	assert(game.economy.data.caps==18)
+	game.command(KEY_P)
+	game.command(KEY_1)
+	game.family.tick(300)
+	game.command(KEY_3)
+	game.command(KEY_4)
+	for key in [KEY_I,KEY_M,KEY_G,KEY_P]:
+		game.command(key)
+		game.update_view()
+	game.command(KEY_ESCAPE)
+	for i in 3:
+		game.command(KEY_V)
+		game.update_view()
 	var amount=game.stash
 	game.enemies[0].position=game.hero.position
 	game.fight(.1)
@@ -36,6 +56,12 @@ func run():
 	assert(game.base and game.job and game.dead and game.stash==amount)
 	game.command(KEY_R)
 	assert(not game.dead and game.hero.get_node("Left").visible)
+	assert(game.family.data.generation==2 and game.family.data.points==3)
+	assert(game.family.speed_bonus()>1.18)
+	assert(game.economy.data.caps==18 and game.buildings.size()==3)
+	game.command(KEY_P)
+	game.update_view()
+	game.command(KEY_ESCAPE)
 	game.bite=.05
 	game.fight(.1)
 	assert(game.dead)
