@@ -162,7 +162,7 @@ func move(id,goal,dt,activity,working=false,carrying=false,face=null):
 	var body=npc.body
 	var before=body.position
 	if before.distance_to(goal)>.08:
-		g.walk(body,g.district.steer(body,goal),dt*(3.12 if g.survivors.state(id).boots else 2.35))
+		g.walk(body,g.district.steer(body,goal),dt*g.recruit.arrivals.speed(id)*(3.12 if g.survivors.state(id).boots else 2.35))
 	var walking=before.distance_squared_to(body.position)>.000001
 	if not walking and face!=null and body.position.distance_to(face)>.05: body.look_at(face)
 	npc.phase+=dt*(10 if walking else (6 if working else 2))
@@ -215,7 +215,7 @@ func lumber(dt):
 	var standing=g.trees[tree_id].visible
 	var name="Ścina" if standing else "Zbiera"
 	if move("wood",stop,dt,name if close else "Idzie po drewno",close and standing,false,p):
-		g.harvest+=dt
+		g.harvest+=dt*(1.0+.15*g.recruit.arrivals.bonus("wood",2))
 		if standing and g.harvest>=.95:
 			g.harvest=0
 			g.forest.hit(tree_id,g.worker)
@@ -322,12 +322,13 @@ func produce(id,site,point,status,dt):
 		npc.row=-1
 		move(id,point,dt,status,false,false,site.position)
 		return
+	var rate=g.recruit.arrivals.work_rate(id)
 	if npc.worked<WORK:
 		var close=npc.body.position.distance_to(point)<.18
 		var text=JOBS[id][2]
 		if id=="field": text="Zbiera" if e.rows[npc.row]==4 else "Sieje"
-		if move(id,point,dt,text+" • %d s"%ceili(WORK-npc.worked) if close else "Idzie do pracy",close,false,site.position):
-			npc.worked+=dt
+		if move(id,point,dt,text+" • %d s"%ceili((WORK-npc.worked)/rate) if close else "Idzie do pracy",close,false,site.position):
+			npc.worked+=dt*rate
 		if npc.worked>=WORK and id=="field" and e.rows[npc.row]<3:
 			e.rows[npc.row]=3
 			e.growth[npc.row]=g.economy.GROW

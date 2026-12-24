@@ -4,13 +4,16 @@ var joined={}
 var identities={}
 var choosing=false
 var homes={}
-const EXTRA=["scout0","scout1","scout2"]
+var arrivals=preload("res://arrivals.gd").new()
+var page=0
+var EXTRA=["scout0","scout1","scout2"]
 const ROLES=["wood","field","pen","smokehouse","mine","forge","depot","cans","shop","doctor"]
 const KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]
 const NEW=[["Kaja","d39858"],["Witek","4da88a"],["Borys","778fc9"]]
 
 func init(world):
 	g=world
+	arrivals.init(self)
 	for i in 3:
 		g.village.JOBS[EXTRA[i]]=[NEW[i][0],NEW[i][1],"Patrol"]
 	for id in g.village.JOBS: identities[id]=id
@@ -21,8 +24,12 @@ func visitor(id):
 func setup():
 	var v=g.village
 	for id in ["shop","doctor"]: homes[id]=v.people[id].home
-	for i in 3:
+	for i in EXTRA.size():
 		var id=EXTRA[i]
+		if i>=3:
+			var pos=homes[id] if visitor(id) or not g.base else g.base.position+Vector3(i%3-1,0,2)
+			v.create(id,pos)
+			continue
 		var p=g.frontier.sites.get(str(i),g.frontier.START[i])+Vector3(2,0,3.3)
 		p=p.clamp(Vector3(-23,0,-23),Vector3(23,0,23))
 		if g.district.blocked(p):
@@ -37,9 +44,10 @@ func setup():
 		v.people[id].state="Szukam osady" if visitor(id) else "Patrol"
 
 func snapshot():
-	return {"joined":joined,"ids":identities}
+	return {"arrivals":arrivals.snapshot(),"joined":joined,"ids":identities}
 
 func restore(saved):
+	arrivals.restore(saved.get("arrivals",{}))
 	joined=saved.get("joined",{})
 	identities.merge(saved.get("ids",{}),true)
 	var v=g.village
@@ -61,8 +69,9 @@ func remake(id,pos):
 	if homes.has(id): v.people[id].home=homes[id]
 
 func tick(dt):
+	arrivals.tick(dt)
 	var v=g.village
-	for i in 3:
+	for i in EXTRA.size():
 		var id=EXTRA[i]
 		if not v.people.has(id) or g.survivors.dead(id) or g.watch.guards.has(id) or v.follower==id: continue
 		var n=v.people[id]
@@ -71,8 +80,8 @@ func tick(dt):
 			var goal=n.body.position if close else homes[id]+Vector3.RIGHT*sin(v.time*.68+i)*.76
 			v.move(id,goal,dt,"Szukam osady",false,false,g.hero.position if close else homes[id]+Vector3.BACK*2)
 		elif g.base:
-			var a=i*TAU/3+floorf(v.time/6)*PI*.5
-			var goal=g.base.position+Vector3(cos(a),0,sin(a))*4
+			var a=i*2.39996+floorf(v.time/6)*PI*.5
+			var goal=g.base.position+Vector3(cos(a),0,sin(a))*(4.0+(i%4)*.68)
 			if g.district.blocked(goal): goal=g.base.position
 			v.move(id,goal,dt,"Patrol",false,false,g.base.position)
 
@@ -162,12 +171,13 @@ func draw(ui,id):
 	ui.txt(351,161,row[0]+"   /   "+("Ocalały" if visitor(id) else "Przydział pracy"),ui.PAPER,24)
 	ui.btn(870,128,140,"Zamknij",KEY_ESCAPE)
 	if visitor(id):
-		ui.txt(280,242,"Szukam bezpiecznego miejsca. Mogę pracować albo pilnować obozu.",ui.PAPER,19)
-		ui.txt(280,296,"Po przyjęciu do osady mogę też przejąć pracę zmarłego mieszkańca.",ui.SUB,17)
+		arrivals.draw(ui,id)
+		ui.txt(280,451,"Rolnictwo • pole i kurnik     /     Rzemiosło • wędzarnia, kopalnia, huta i konserwy",ui.SUB,16)
+		ui.txt(280,487,"Sprawność zwiększa prędkość ruchu. Walka skraca czas między atakami.",ui.SUB,16)
 		ui.btn(280,360,338,"Zaproś do osady",KEY_1,true)
 		ui.btn(641,360,338,"Zdrowie i sprzęt",KEY_5)
 	else:
-		ui.txt(280,211,"Wybierz stanowisko. Zajęte stanowisko oznacza zamianę obowiązków.",ui.SUB,16)
+		ui.txt(280,211,arrivals.summary(id),ui.GREEN,16)
 		for i in ROLES.size():
 			var key=ROLES[i]
 			var x=278+(i%2)*368
@@ -179,10 +189,16 @@ func draw(ui,id):
 				ui.btn(x,y,354,name+"   /   "+("wolne" if vacant else v.JOBS[key][0]),KEYS[i],vacant)
 		ui.btn(278,490,354,"Patrol obozu",KEY_P)
 		if g.modal!=KEY_R: ui.btn(646,490,354,"Zdrowie i sprzęt",KEY_Z)
-	ui.txt(280,579,g.talk.note,ui.GOLD,16)
+	ui.txt(280,579,g.talk.note if g.talk.note!="" or visitor(id) else "Zajęte stanowisko oznacza zamianę obowiązków.",ui.GOLD,16)
 
 var selected=""
 const ROSTER_KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_A,KEY_B,KEY_C]
+
+func roster_ids():
+	var result=ROLES.duplicate()
+	for id in EXTRA:
+		if id in ["scout0","scout1","scout2"] or (not visitor(id) and not g.survivors.dead(id)): result.append(id)
+	return result
 
 func roster_input(key):
 	if key==KEY_ESCAPE:
@@ -192,8 +208,14 @@ func roster_input(key):
 	if selected!="":
 		choose(selected,key)
 		return
+	var ids=roster_ids()
+	if key in [KEY_LEFT,KEY_RIGHT]:
+		page=clampi(page+(1 if key==KEY_RIGHT else -1),0,floori((ids.size()-1)/13.0))
+		return
 	if key not in ROSTER_KEYS: return
-	var id=(ROLES+EXTRA)[ROSTER_KEYS.find(key)]
+	var index=page*13+ROSTER_KEYS.find(key)
+	if index>=ids.size(): return
+	var id=ids[index]
 	if g.village.people.has(id) and not visitor(id) and not g.survivors.dead(id):
 		selected=id
 		g.talk.note=""
@@ -206,8 +228,15 @@ func roster(ui):
 	ui.txt(170,127,"Mieszkańcy osady",ui.PAPER,26)
 	ui.btn(910,98,195,"Wróć do obozu",KEY_ESCAPE)
 	ui.txt(170,174,"Wybierz osobę, aby zmienić jej pracę. Wolne stanowiska możesz obsadzić z patrolu.",ui.SUB,17)
-	for i in ROSTER_KEYS.size():
-		var id=(ROLES+EXTRA)[i]
+	var ids=roster_ids()
+	var pages=ceili(ids.size()/13.0)
+	page=mini(page,pages-1)
+	if pages>1:
+		ui.btn(501,96,164,"Wstecz",KEY_LEFT)
+		ui.txt(679,124,"%d / %d"%[page+1,pages],ui.GOLD)
+		ui.btn(749,96,144,"Dalej",KEY_RIGHT)
+	for i in mini(13,ids.size()-page*13):
+		var id=ids[page*13+i]
 		var row=g.village.JOBS[id]
 		var x=170+(i%2)*480
 		var y=200+floori(i/2.0)*57
@@ -217,5 +246,5 @@ func roster(ui):
 			continue
 		var s=g.survivors.state(id)
 		var hp="%d HP"%s.hp if s.bite<=0 else "Zakażenie %d s"%ceili(s.bite)
-		ui.btn(x,y,453,"%s    /    %s    /    %s"%[row[0],row[2],hp],ROSTER_KEYS[i],true)
+		ui.btn(x,y,453,"%s  /  %s  /  %s  /  %s"%[row[0],row[2],hp,arrivals.speciality(id)],ROSTER_KEYS[i],true)
 	ui.txt(170,619,"Żółty plus na mapie oznacza ocalałego. Zaproś go osobiście klawiszem E.",ui.GOLD,16)

@@ -423,6 +423,7 @@ func command(key):
 		return
 	if modal==KEY_Y and key==KEY_R:
 		recruit.selected=""
+		recruit.page=0
 		modal=KEY_R
 		return
 	if modal==KEY_T:

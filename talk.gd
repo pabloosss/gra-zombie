@@ -114,6 +114,7 @@ func draw(ui):
 	ui.face(355,227,row[1])
 	ui.txt(407,219,row[0]+"   /   "+row[2],ui.PAPER,24)
 	ui.txt(407,248,g.village.people[who].state,ui.GREEN,17)
+	ui.txt(331,275,g.recruit.arrivals.summary(who),ui.GREEN,14)
 	ui.txt(331,305,t[3] if state<2 else "Dzięki, mam już wszystko.",ui.PAPER,19)
 	preload("res://icons.gd").paint(ui,t[0],Vector2(352,349),.87)
 	ui.txt(390,356,"%s    %d / %d    •    %d kapsli"%[g.inv.ITEMS[t[0]][0],g.inv.count(t[0]),t[1],t[2]],ui.GOLD,18)

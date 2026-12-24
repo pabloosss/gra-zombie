@@ -59,7 +59,18 @@ func tick(dt):
 	alert=not dangers.is_empty()
 	guards.clear()
 	var assigned={}
-	for id in v.people:
+	var order=v.people.keys()
+	if alert:
+		var scores={}
+		for id in order:
+			var distance=INF
+			var pos=v.people[id].body.position
+			for z in dangers:
+				if not g.encounters.between(pos,z.position):
+					distance=minf(distance,pos.distance_to(z.position))
+			scores[id]=distance/(1.0+.12*g.recruit.arrivals.bonus(id,1))
+		order.sort_custom(func(a,b): return scores[a]<scores[b])
+	for id in order:
 		if g.survivors.dead(id): continue
 		var npc=v.people[id]
 		var at=npc.body.position
@@ -87,7 +98,7 @@ func tick(dt):
 			npc.beat=0.0
 			continue
 		var old=npc.get("beat",0.0)
-		npc.beat=fmod(old+dt,1.85 if s.lost else 1.22)
+		npc.beat=fmod(old+dt*(1.0+.12*g.recruit.arrivals.bonus(id,1)),1.85 if s.lost else 1.22)
 		v.move(id,at,dt,"Broni obozu",false,false,aim)
 		npc.tool.visible=not ranged and not s.blade
 		npc.pistol.visible=ranged
