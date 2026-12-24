@@ -36,6 +36,7 @@ func _ready():
 		clips.append(channel)
 
 func sound(id):
+	if DisplayServer.get_name()=="headless": return
 	clips[id].play()
 
 func contact(target,amount,gun):

@@ -57,7 +57,9 @@ func run():
 	root.add_child(g)
 	assert(g.inv.equipped.has("pack") and g.inv.count("wood")==12)
 	g.enemies[0].position=g.hero.position
+	g.safe=0
 	g.fight(.1)
+	g.fight(.65)
 	assert(g.hp==97)
 	g.inv.bag.saw=1
 	g.command(KEY_N)

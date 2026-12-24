@@ -174,8 +174,14 @@ func strike(z: Node3D, damage: int) -> void:
 
 func _apply_hit(z: Node3D, damage: int, origin: Vector3) -> void:
 	z.set_meta("hp", int(z.get_meta("hp")) - damage)
-	var next=z.position+origin.direction_to(z.position)*.9
-	if not _world.has_method("clear_path") or _world.clear_path(z.position,next): z.position=next
+	var axis=origin.direction_to(z.position)
+	if axis.is_zero_approx(): axis=-_world.hero.basis.z
+	z.set_meta("stun",.95 if damage==0 else .24)
+	z.set_meta("windup",0.0)
+	for i in (10 if damage==0 else 3):
+		var next=z.position+axis*(.24 if damage==0 else .3)
+		if _world.has_method("clear_path") and (not _world.clear_path(z.position,next) or _world.district.blocked(next) or _world.encounters.between(z.position,next)): break
+		z.position=next.clamp(Vector3(-24,0,-24),Vector3(24,0,24))
 	if z.get_meta("hp") <= 0:
 		_world.enemies.erase(z)
 		z.queue_free()
@@ -185,7 +191,7 @@ func _hit(zid: int, damage: int) -> void:
 	if not _world or not _peer or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if not _avatars.has(id) or not _avatars[id].visible or damage not in [1, 2]:
+	if not _avatars.has(id) or not _avatars[id].visible or damage not in [0, 1, 2]:
 		return
 	var now := Time.get_ticks_msec()
 	if now - int(_last_strike.get(id, -1000)) < 400:
@@ -193,7 +199,7 @@ func _hit(zid: int, damage: int) -> void:
 	var point: Vector4 = _targets[id]
 	var origin := Vector3(point.x, point.y, point.z)
 	for z in _world.enemies:
-		if z.get_instance_id() == zid and z.position.distance_to(origin) <= (32.0 if damage == 2 else 3.2):
+		if z.get_instance_id() == zid and z.position.distance_to(origin) <= (32.0 if damage == 2 else (2.65 if damage==0 else 3.2)):
 			if _world.has_method("clear_path") and not _world.clear_path(origin, z.position):
 				return
 			_last_strike[id] = now
@@ -203,7 +209,7 @@ func _hit(zid: int, damage: int) -> void:
 func _publish_horde() -> void:
 	var rows := []
 	for z in _world.enemies:
-		rows.append([z.get_instance_id(), z.position, z.rotation.y, z.get_meta("hp")])
+		rows.append([z.get_instance_id(), z.position, z.rotation.y, z.get_meta("hp"),z.get_meta("stun",0.0)])
 	_horde.rpc(rows)
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
@@ -228,6 +234,7 @@ func _horde(rows: Array) -> void:
 		enemy.position = row[1]
 		enemy.rotation.y = row[2]
 		enemy.set_meta("hp", row[3])
+		enemy.set_meta("stun",row[4])
 	for id in _remote.keys():
 		if not keep.has(id):
 			_world.enemies.erase(_remote[id])

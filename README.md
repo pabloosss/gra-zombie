@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.10
+# Dorzecze · prototyp 0.11
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -33,9 +33,17 @@ Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpoc
 3. Dodaj skrzynię, łóżko, latarnię lub studnię. E obsługuje wyposażenie. Skrzynie korzystają z jednego schowka rodu. Studnia daje jedną wodę co 30 s. Łóżko odnawia kondycję co 45 s.
 4. Wybierz Rozbiórkę w B i potwierdź dwoma kliknięciami. Zwraca połowę drewna w dół do pełnej sztuki do schowka. Rozbierzesz tylko moduły i palisady. Zacznij od dachu i wyposażenia, następnie usuń ściany i podłogę.
 
+## Walka, obrona i nawigacja
+
+- Zombie potrzebuje 0,72 s w zasięgu, aby ugryźć. Czerwony pierścień pokazuje postęp ataku. Cofnij się, uderz albo wyceluj w napastnika i naciśnij PPM. Odepchnięcie z odległości do 2,2 m kosztuje 25 kondycji i ma 1,35 s odnowienia. W budowie PPM nadal anuluje projekt.
+- Palisada zatrzymuje napastnika do ośmiu uderzeń. Podejdź do uszkodzonej sekcji i użyj E. Jedno drewno naprawia do czterech punktów. Położenie palisad i ich stan pozostają lokalne. W LAN ruchem zombie steruje gospodarz.
+- Przy kilku czynnościach w jednym miejscu przełączaj je kółkiem myszy. E wykonuje podświetloną czynność. Przy skrzyniach i wrakach działa również L.
+- Otwórz M, kliknij LPM na lądzie i zamknij mapę. Strzałka pokazuje następny odcinek trasy. Odległość do celu jest podana w linii prostej. PPM na mapie usuwa cel. Trasa korzysta z siatki nawigacji, która omija ściany, zamknięte drzwi i wraki.
+- Esc podczas gry otwiera ustawienia czułości myszy, pola widzenia, kołysania kamery i cieni. Możesz też zapisać grę. W LAN menu nie zatrzymuje wspólnych przeciwników.
+
 ## Pierwsze minuty
 
-Nowy start daje 35 sekund osłony przed atakiem. Atak kończy osłonę. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Nowa gra ma włączone cienie. Starszy zapis zachowuje poprzednie ustawienie.
+Nowy start daje 35 sekund osłony przed atakiem. Ścinanie drzew i puste zamachy zachowują osłonę. Strzał, trafienie przeciwnika, polowanie lub odepchnięcie kończą ją wcześniej. Pozostały czas osłony trafia do zapisu. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Nowa gra ma włączone cienie. Starszy zapis zachowuje poprzednie ustawienie.
 
 Na północy mapy są trzy otwarte budynki. Wejdź od południa i naciśnij L. MED daje leki, SKL prowiant, a POL pistolet i 12 nabojów. Po 180 s można wrócić po zapasy. Z zmienia broń, R ładuje magazynek (8), LPM strzela w kierunku celownika. Strzały przyciągają dalsze zombie w świecie gospodarza. Pistolet i amunicja są osobnym wyposażeniem postaci i przepadają przy śmierci.
 
@@ -72,12 +80,12 @@ Przy namiocie otwórz Schowek i kliknij Odłóż lub Pobierz. Shift przenosi ca�
 | X / Y | Rzędy na polu / menu przy obozie |
 | M | Mapa. Szukaj wraków przy drodze |
 | L | Przeszukaj wrak z bliska. Woda i złom odnawiają się po 120 s |
-| E, B, C | Zbierz drewno, postaw obóz, postaw spowalniającą palisadę za 3 drewna |
+| E, B, C | Interakcja, budowanie, palisada za 3 drewna |
 | F, Q, T | Włącz pracę Leny, odłóż drewno, pobierz sztukę |
 | I / N | Ekwipunek, sprzęt i statystyki / zdrowie i leczenie |
 | P | Ród, przyjęcie następcy, nauka i premie konta |
 | G | Produkcja i sprzedaż przy obozie |
-| Esc | Zamknij panel lub uwolnij kursor |
+| Esc | Zamknij panel lub otwórz menu pauzy |
 
 Otwarte panele zatrzymują lokalną symulację. Zamknij je, żeby ruszyły zegary. Wiek biologiczny rośnie o rok na 24 godziny. Doba zegara gry trwa 30 min. Na potrzeby testu punkt postaci przybywa co 90 s, konta co 300 s.
 
@@ -102,7 +110,7 @@ Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji na
 
 ## Test
 
-Nowe testy to `godot --headless --script test_homestead.gd`, `godot --headless --script test_housing.gd` oraz `godot --headless --script test_pack_controls.gd`.
+Test walki, obrony, interakcji i menu uruchom przez `godot --headless --script test_survival.gd`. Tryb bez okna pomija odtwarzanie efektów dźwiękowych. Pozostałe testy to `godot --headless --script test_homestead.gd`, `godot --headless --script test_housing.gd` oraz `godot --headless --script test_pack_controls.gd`.
 
 Sprawdź też `godot --headless --script test_village.gd`, `godot --headless --script test_showcase.gd` i `godot --headless --script test_forest.gd`. Test wymiany uruchom w dwóch terminalach jak test LAN poniżej, zamieniając nazwę skryptu na `test_trade.gd`.
 

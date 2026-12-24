@@ -12,6 +12,9 @@ func _draw():
 		draw_circle(center,3.8,Color("141a1a"))
 		draw_circle(center,2.4,Color("fff3db"))
 		belt()
+		warnings()
+		target_meter()
+		guide()
 		farm_progress()
 	draw_rect(Rect2(19,635,339,63),Color("112125df"))
 	if game.stamina<99:
@@ -66,3 +69,61 @@ func farm_progress():
 		draw_rect(Rect2(p,Vector2(39*fraction,5)),Color(colors[phase]))
 		if i==f.active: draw_rect(Rect2(p-Vector2(2,2),Vector2(43,9)),Color.WHITE,false,1)
 	readout(Vector2(519,576),"Rząd %d   /   "%(f.active+1)+f.STAGE[int(e.rows[f.active])],242,Color("eae8d8"),16)
+
+func guide():
+	var atlas=game.atlas
+	if atlas.marker==null: return
+	var delta=atlas.marker-game.hero.position
+	var next=delta
+	if atlas.route.size()>2:
+		var aim=atlas.route[mini(3,atlas.route.size()-1)]
+		next=Vector3(aim.x,0,aim.y)-game.hero.position
+	var dir=next.rotated(Vector3.UP,-game.yaw)
+	var angle=atan2(dir.x,-dir.z)
+	var center=Vector2(1072,100)
+	var ink=Color("f8c779")
+	draw_rect(Rect2(1045,77,211,46),Color("102123ed"))
+	var a=Vector2.UP.rotated(angle)
+	draw_colored_polygon(PackedVector2Array([center+a*14,center-a*10+a.orthogonal()*9,center-a*5,center-a*10-a.orthogonal()*9]),ink)
+	readout(Vector2(1096,106),("Cel  %d m"%ceili(delta.length()) if not atlas.route.is_empty() else "Brak przejścia"),150,ink,16)
+
+func warnings():
+	var battle=game.encounters
+	var center=Vector2(640,360)
+	if battle.danger>0:
+		draw_arc(center,45,-PI*.5,TAU*battle.danger-PI*.5,44,Color("ff745c"),5,true)
+		draw_rect(Rect2(474,414,332,36),Color("351b1aee"))
+		var can_push=battle.cooldown<=0 and game.stamina>=25
+		readout(Vector2(474,438),"PPM   Odepchnij lub wycofaj się" if can_push else "Wycofaj się!",332,Color("fff0d9"),16)
+	if battle.cooldown>0:
+		draw_rect(Rect2(575,468,130,4),Color("202e2e"))
+		draw_rect(Rect2(575,468,130*(1-battle.cooldown/1.35),4),Color("f8c779"))
+	if game.ttl>0 and game.toast!="" and game.farm.active<0:
+		var w=clampf(ThemeDB.fallback_font.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+32,135,800)
+		draw_rect(Rect2(640-w*.5,572,w,36),Color("102123ea"))
+		readout(Vector2(640-w*.5,596),game.toast,w,Color("f1d198"),15)
+
+func target_meter():
+	var target=null
+	var best=.85
+	for z in game.enemies:
+		var offset=z.position-game.hero.position
+		if offset.length()>4.5: continue
+		var dot=offset.normalized().dot(-game.hero.basis.z)
+		if dot>best and game.clear_path(game.hero.position,z.position):
+			target=z
+			best=dot
+	if target:
+		var pos=target.position+Vector3.UP*2.08
+		if game.cam.is_position_behind(pos): return
+		var screen=game.cam.unproject_position(pos)
+		if screen.y<90 or screen.y>545: return
+		var origin=screen-Vector2(39,0)
+		draw_rect(Rect2(origin,Vector2(78,7)),Color("11181c"))
+		draw_rect(Rect2(origin+Vector2.ONE,Vector2(38*clampi(target.get_meta("hp"),0,2),5)),Color("ed835d"))
+	elif not game.firing:
+		var id=game.forest.aimed()
+		if id<0: return
+		var hp=game.forest.changes.get(str(id),{"hp":4}).hp
+		for i in 4:
+			draw_rect(Rect2(588+27*i,389,24,5),Color("eac173" if i<hp else "344342"))

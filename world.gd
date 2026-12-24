@@ -3,6 +3,8 @@ const Art=preload("res://art.gd")
 const SAVE="user://camp-v1.json"
 var hero:Node3D
 var wildlife=preload("res://wildlife.gd").new()
+var interact=preload("res://interactions.gd").new()
+var encounters=preload("res://encounters.gd").new()
 var farm=preload("res://homestead.gd").new()
 var village=preload("res://village.gd").new()
 var worker:Node3D
@@ -21,6 +23,7 @@ var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
 var council=preload("res://council.gd").new()
 var info=Label.new()
+var pause_menu=preload("res://pause_menu.gd").new()
 var modal=0
 var toast=""
 var ttl=0.0
@@ -91,6 +94,8 @@ var debug=false
 var perf=Label.new()
 
 func _ready():
+	interact.g=self
+	encounters.g=self
 	farm.g=self
 	economy.world=self
 	builder.g=self
@@ -102,6 +107,7 @@ func _ready():
 	settlement.setup(self)
 	add_child(atlas)
 	atlas.world=self
+	atlas.size=Vector2(754,520)
 	atlas.position=Vector2(263,95)
 	atlas.visible=false
 	seed(1407)
@@ -199,6 +205,10 @@ func _ready():
 	pack_ui.game=self
 	pack_ui.size=Vector2(1280,720)
 	pack_ui.visible=false
+	add_child(pause_menu)
+	pause_menu.g=self
+	pause_menu.size=Vector2(1280,720)
+	pause_menu.hide()
 	showcase=get_tree().get_meta("village_demo",false)
 	if showcase: preload("res://showcase.gd").populate(self)
 	else: restore()
@@ -230,8 +240,8 @@ func save_game():
 	var p=base.position if base else Vector3.ZERO
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
-	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y])
-	writer.submit(save_path,JSON.stringify({"version":9,"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
+	writer.submit(save_path,JSON.stringify({"version":10,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -251,6 +261,13 @@ func restore():
 	hero.position=Vector3(a[9],0,a[10])
 	if district.blocked(hero.position): hero.position.z+=3
 	if record is Dictionary:
+		var settings=record.get("camera",[100,71,true])
+		pause_menu.sensitivity=clampi(settings[0],30,200)
+		cam.fov=clampf(settings[1],55,95)
+		pause_menu.sway=settings[2]
+		safe=clampf(record.get("protection",safe),0,35)
+		var pin=record.get("pin",[])
+		if pin.size()==2: atlas.set_pin(Vector3(pin[0],0,pin[1]))
 		cargo=record.get("cargo",false)
 		record_stats.merge(record.get("record_stats",{}),true)
 		economy.data.merge(record.economy,true)
@@ -292,6 +309,9 @@ func restore():
 		for pt in record.walls:
 			walls.append(Structures.build(self,"wall",Vector3(pt[0],0,pt[1])))
 			if pt.size()>2: walls.back().rotation.y=pt[2]
+			if pt.size()>3:
+				walls.back().set_meta("strength",int(pt[3]))
+				walls.back().scale.y=.68+.04*pt[3]
 		var elapsed=maxf(0,Time.get_unix_time_from_system()-record.time)
 		if not dead:
 			family.tick(elapsed)
@@ -344,8 +364,8 @@ func _unhandled_key_input(e:InputEvent):
 func _input(e):
 	if procedure>0: return
 	if not modal and not dead and e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		yaw-=e.relative.x*.003
-		pitch=clampf(pitch-e.relative.y*.003,-.9,.45)
+		yaw-=e.relative.x*.00003*pause_menu.sensitivity
+		pitch=clampf(pitch-e.relative.y*.00003*pause_menu.sensitivity,-.9,.45)
 	if e is InputEventMouseButton and e.pressed and view and not modal and not dead:
 		if builder.kind!="":
 			if e.button_index==MOUSE_BUTTON_LEFT:
@@ -358,6 +378,9 @@ func _input(e):
 			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 			held=true
 		elif e.button_index==MOUSE_BUTTON_LEFT: buffer=.16
+		elif e.button_index==MOUSE_BUTTON_RIGHT: encounters.shove()
+		elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			interact.cycle(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 
 func notify(message):
 	toast=message
@@ -406,6 +429,9 @@ func command(key):
 			procedure=0
 			notify("Przerwano zabieg • zakażenie nadal postępuje")
 		return
+	if modal==KEY_ESCAPE and key not in [KEY_ESCAPE,KEY_H]:
+		pause_menu.adjust(key)
+		return
 	if key==KEY_E and modal==KEY_I and pack_ui.tab==5 and pack_ui.confirm!="":
 		pack_ui.decide(pack_ui.confirm)
 		return
@@ -434,8 +460,11 @@ func command(key):
 		pack_ui.page(4 if key==KEY_B else 3)
 		return
 	if key==KEY_ESCAPE:
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if modal or Input.mouse_mode==Input.MOUSE_MODE_VISIBLE else Input.MOUSE_MODE_VISIBLE
-		modal=0
+		modal=KEY_ESCAPE if modal==0 else 0
+		held=true
+		buffer=0
+		pause_menu.result=""
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if modal else Input.MOUSE_MODE_CAPTURED
 		pack_ui.hide()
 		return
 	if modal==KEY_Y and key>=KEY_1 and key<=KEY_9:
@@ -476,7 +505,7 @@ func command(key):
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		else:
 			pack_ui.hide()
-			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if modal in [KEY_G,KEY_P,KEY_O,KEY_U,KEY_X,KEY_Y] else Input.MOUSE_MODE_CAPTURED
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if modal in [KEY_G,KEY_P,KEY_O,KEY_U,KEY_X,KEY_Y,KEY_M] else Input.MOUSE_MODE_CAPTURED
 		return
 	if modal in [0,KEY_I] and key>=KEY_1 and key<=KEY_4:
 		var id=inv.shortcuts[key-KEY_1]
@@ -508,31 +537,7 @@ func command(key):
 			save_game()
 		return
 	match key:
-		KEY_E:
-			var station=builder.home.nearest()
-			if inv.near_drop(self)>=0: notify(inv.pickup(self))
-			elif station and (farm.row()<0 or station.position.distance_to(hero.position)<1.55): builder.home.use(station)
-			elif farm.row()>=0:
-				if economy.data.farmer: command(KEY_X)
-				else:
-					var msg=farm.tend(farm.row())
-					if msg!="":
-						notify(msg)
-						ttl=.55 if farm.gesture>0 else 2
-			elif forest.nearby()>=0: forest.collect()
-			elif farm.place()=="Skrzynia rodu":
-				command(KEY_I)
-				pack_ui.page(2)
-			elif near_base(): command(KEY_Y)
-			else:
-				var person=village.closest()
-				match person:
-					"shop": command(KEY_K)
-					"doctor": command(KEY_N)
-					"wood": command(KEY_F)
-					"field","pen","smokehouse": command(KEY_G)
-					"mine","forge","depot","cans": command(KEY_O)
-					_: notify("Podejdź do drewna lub mieszkańca.")
+		KEY_E: interact.use()
 		KEY_V:
 			view=1 if view==2 else 2
 			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -580,7 +585,8 @@ func command(key):
 				notify("Lena • Ścinanie drzew" if job else "Lena • Odpoczynek")
 			else: notify("Podejdź do Leny lub obozu")
 		KEY_Q:
-			if near_base():
+			if near_storage():
+				notify("Odłożono drewno • %d"%wood)
 				stash+=wood
 				wood=0
 		KEY_T:
@@ -589,6 +595,7 @@ func command(key):
 	save_game()
 
 func die():
+	encounters.reset()
 	dead=true
 	procedure=0
 	builder.stop()
@@ -615,6 +622,7 @@ func work(dt):
 	farm.refresh(dt)
 
 func heal_successor():
+	encounters.reset()
 	record_stats={"kills":0,"shots":0,"distance":0.0,"seconds":0.0}
 	hp=100
 	leg_lost=false
@@ -690,6 +698,7 @@ func shoot():
 	if not magazine:
 		notify("Pusto • R przeładuj lub Z wyciągnij siekierę")
 		return
+	safe=0
 	record_stats.shots+=1
 	impact.sound(3)
 	magazine-=1
@@ -719,6 +728,7 @@ func infected(z):
 	save_game()
 
 func strike(victim,amount,gunshot):
+	safe=0
 	impact.contact(victim,amount,gunshot)
 	net.strike(victim,amount)
 	if impact.kill and not net.is_guest(): record_stats.kills+=1
@@ -732,7 +742,8 @@ func melee():
 			victim=z
 			radius=dist
 	if victim: strike(victim,2 if inv.equipped.has("blade") else 1,false)
-	elif not wildlife.target(false,radius): forest.chop()
+	elif wildlife.target(false,radius): safe=0
+	else: forest.chop()
 
 func fight(dt):
 	noise_timer=maxf(0,noise_timer-dt)
@@ -744,7 +755,7 @@ func fight(dt):
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): held=false
 	var trigger=buffer>0 or Input.is_key_pressed(KEY_SPACE) or (not held and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED)
 	buffer=maxf(0,buffer-dt)
-	if trigger and swing<=0 and builder.kind=="":
+	if trigger and swing<=0 and encounters.push_motion<=0 and builder.kind=="":
 		buffer=0
 		swing=.48 if hero.get_node("Left").visible or prosthesis else .85
 		swing_length=swing
@@ -752,11 +763,12 @@ func fight(dt):
 		else:
 			impact.sound(0)
 			pending=true
+	if safe>0:
+		if net.hosting(): advance_horde(dt)
+		return
 	advance_horde(dt)
-	for z in enemies:
-		if z.get_meta("stun",0.0)<=0 and z.position.distance_to(hero.position)<=1 and bite==0 and clear_path(z.position,hero.position):
-			infected(z)
-			if dead: return
+	encounters.bites(dt)
+	if dead: return
 	if bite>0:
 		bite-=dt
 		if bite<=0: die()
@@ -767,14 +779,14 @@ func advance_horde(dt):
 			z.set_meta("stun",maxf(0,z.get_meta("stun")-dt))
 			continue
 		if not net.is_guest():
+			z.set_meta("siege",false)
 			var target=net.nearest_target(z.position,hero.position)
 			var dist=z.position.distance_to(target)
-			if dist>1 and dist<(37 if noise_timer>0 else 16):
-				var speed=.81
-				for wall in walls:
-					var delta=z.position-wall.position
-					if abs(delta.x)<1.4 and abs(delta.z)<.65: speed=.09
-				walk(z,district.steer(z,target),dt*speed)
+			if dist<(37 if noise_timer>0 else 16):
+				var goal=district.steer(z,target)
+				if encounters.intercept(z,goal,dt): continue
+				z.set_meta("bash",0.0)
+				if dist>1: walk(z,goal,dt*.81)
 
 func _physics_process(dt):
 	writer.poll()
@@ -830,11 +842,10 @@ func _physics_process(dt):
 		cooldown-=dt
 		work(dt)
 		wildlife.tick(dt)
-		if safe>0:
-			safe=maxf(0,safe-dt)
-			if builder.kind=="" and (buffer>0 or Input.is_key_pressed(KEY_SPACE) or (not held and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))): safe=0
-		if safe<=0: fight(dt)
-		elif net.hosting(): advance_horde(dt)
+		safe=maxf(0,safe-dt)
+		encounters.cooldown=maxf(0,encounters.cooldown-dt)
+		encounters.push_motion=maxf(0,encounters.push_motion-dt)
+		fight(dt)
 		wave-=dt if safe<=0 else 0
 		if not net.is_guest() and wave<=0 and enemies.size()<10:
 			var point=hero.position.move_toward(Vector3.ZERO,10)
@@ -871,7 +882,7 @@ func update_view():
 	var eye=hero.position+Vector3.UP*1.61
 	var kick=maxf(impact.timer-.23,0)
 	cam.rotation=Vector3((pitch if first else pitch-.115)+kick*.16,yaw,kick*.18)
-	cam.position=eye+Vector3.UP*absf(step)*.024
+	cam.position=eye+Vector3.UP*absf(step)*(.024 if pause_menu.sway else 0.0)
 	if not first:
 		# Retreat along the shoulder ray until scenery would hide the avatar.
 		var offset=cam.basis*Vector3(.78,.28,3.55)
@@ -890,14 +901,22 @@ func update_view():
 	hero.get_node("LegR").rotation.x=-step*.55
 	hero.get_node("Left").rotation.x=.12-step*.34
 	hero.get_node("Right").rotation.x=1.42 if firing else .32+step*.16+hit*1.25
+	if encounters.push_motion>0:
+		var push=sin(PI*encounters.push_motion/.32)
+		grip.position.z-=push*.38
+		hero.get_node("Right").rotation.x=1.62*push
 	for z in enemies:
-		z.rotation.x=-float(z.get_meta("stun",0.0))*1.5
+		var reach=z.get_meta("windup",0.0)/encounters.WINDUP
+		if z.get_meta("siege",false): reach=z.get_meta("bash",0.0)/1.2
+		z.rotation.x=minf(.42,float(z.get_meta("stun",0.0))*.8)-reach*.38
+		z.get_node("Left").rotation.x=1.28+reach*.67
+		z.get_node("Right").rotation.x=1.28+reach*.67
 		var shuffle=sin(clock*5+z.get_index())*.27
 		z.get_node("LegL").rotation.x=shuffle
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
 	sights.queue_redraw()
-	if procedure>0 or modal in [KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
+	if procedure>0 or modal in [KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
 	else: hint.show()
 	var hour=fmod(8+clock/75,24)
 	var daylight=clampf(minf(hour-5,21-hour)/2.0,0,1)
@@ -921,25 +940,18 @@ func update_view():
 	if hero.position.distance_to(village.people.doctor.body.position)<3: task="Ada  •  N  Leczenie i protezy"
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if not firing and forest.aimed()>=0: task="Sosna   •   Przytrzymaj LPM, aby ściąć"
-	var resident=village.closest()
-	if resident!="": task="E   "+village.JOBS[resident][0]+"   /   "+("Zmień pracę" if resident=="wood" else village.JOBS[resident][2])
-	if near_base(): task="E   "+farm.place()+"      F   Lena      G   Zagroda      Y   Obóz"
-	if forest.nearby()>=0: task="E   Zbierz drewno przy pniu"
-	if farm.row()>=0: task=farm.prompt(farm.row())
-	var station=builder.home.nearest()
-	if station and (farm.row()<0 or station.position.distance_to(hero.position)<1.55): task="E   "+builder.home.prompt(station)
-	var loot=inv.near_drop(self)
-	if loot>=0: task="E   Podnieś • %s ×%d"%[inv.ITEMS[inv.drops[loot][0]][0],inv.drops[loot][1]]
-	if ttl>0: task=toast
-	for i in cars.size():
-		if ttl<=0 and hero.position.distance_to(cars[i])<3:
-			task="L   Przeszukaj wrak" if clock>=refill[i] else "Wrak • kolejne zapasy za %d s"%ceili(refill[i]-clock)
-	if inv.bleeding: task="KRWAWIENIE    •    I   Użyj bandaża lub apteczki"
-	var loc=district.site(hero.position)
-	if loc>=0 and ttl<=0 and not inv.bleeding:
-		var left=district.ready_at[loc]-clock
-		task=district.NAMES[loc]+("   •   L   Otwórz skrzynię" if left<=0 else "   •   Zapasy za %d s"%ceili(left))
-	if loc==1 and ttl<=0: task="K   Handel • kup i sprzedaj     L   Przeszukaj sklep"
+	if not modal and not dead and builder.kind=="":
+		var action=interact.hint()
+		if action!="": task=action
+		elif forest.aimed()<0 and not base and wood<6:
+			var tree=nearest_tree(hero.position)
+			if tree:
+				var vec=(tree.position-hero.position).rotated(Vector3.UP,-yaw)
+				var direction_name=["przed tobą","w prawo","za tobą","w lewo"][posmod(roundi(atan2(vec.x,-vec.z)/(PI/2)),4)]
+				task="Sosna %s • %.1f m    /    Drewno %d/6"%[direction_name,vec.length(),wood]
+		if farm.active>=0 and ttl>0: task=toast
+		if inv.bleeding: task="Krwawienie • I  Opatrz ranę"
+		atlas.navigate()
 	if Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and not modal: task="Esc   Wróć do sterowania"
 	hint.text=task+"\nI  Plecak     B  Buduj     M  Mapa     F4  Pokaz     H  Pomoc"
 	if not modal and builder.kind=="" and not dead and ThemeDB.fallback_font.get_string_size(task,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x>480:
@@ -962,16 +974,18 @@ func update_view():
 R  Następca lub nowa postać"
 	atlas.visible=modal==KEY_M
 	council.sync()
+	pause_menu.visible=modal==KEY_ESCAPE
+	if pause_menu.visible: pause_menu.queue_redraw()
 	info.visible=modal==KEY_H
 	match modal:
-		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     F4   Osada pokazowa     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM lub spacja   Atak przed siebie      N   Leczenie\nLPM   Ścinaj      E   Zbierz      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nE   Interakcja     Y   Obóz     F   Lena      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      X   Uprawa      P   Ród      M   Mapa\nTab   Widok osady      U   Targ LAN      F7   Host      J   Dołącz      F9   Rozłącz\nEsc   Powrót   •   Kliknij okno, aby przejąć mysz"
+		KEY_H: info.text="STEROWANIE     /     "+net.status()+"\n\nZ   Zmień broń     R   Przeładuj     N   Zdrowie     O   Działki\nF2   Wydajność     F3   Cienie     F4   Osada pokazowa     L   Przeszukaj dom / wrak\nShift   Sprint     WASD   Ruch       Mysz   Rozglądanie       V   FPP / TPP\nLPM   Atak     PPM   Odepchnięcie     Kółko   Zmień interakcję\nLPM   Ścinaj      E   Zbierz      L   Wrak      B   Budowa      C   Palisada      K   Sklep\nE   Interakcja     Y   Obóz     F   Lena      Q / T   Odłóż / pobierz drewno\nI   Plecak      G   Produkcja      X   Uprawa      P   Ród      M   Mapa\nTab   Widok osady      U   Targ LAN      F7   Host      J   Dołącz      F9   Rozłącz\nEsc   Zamknij panel lub otwórz menu   •   M   Mapa i trasa"
 		KEY_M:
 			atlas.queue_redraw()
-			hint.text="MAPA    •    Żółty punkt to Ty, turkusowy okrąg to obóz, czerwone punkty to zombie.
-MED  Ambulatorium    SKL  Sklep    POL  Posterunek.     M  Powrót"
+			hint.text="LPM   Wyznacz trasę     PPM   Usuń cel     M   Powrót
+MED  Ambulatorium    SKL  Sklep    POL  Posterunek"
 	if modal==KEY_H:
 		info.text+="\n\nPAUZA LOKALNA    /    Esc  Wróć do gry"
-	if modal and ttl>0 and not council.visible: hint.text=toast+"\nEsc  Powrót do gry"
+	if modal==KEY_H and ttl>0: hint.text=toast+"\nEsc  Powrót do gry"
 	if modal and bite>0: hint.text="N   Zdrowie i leczenie"
 	if not modal and not dead and procedure<=0 and builder.kind=="" and Input.is_key_pressed(KEY_TAB):
 		var focus=base.position if base else hero.position

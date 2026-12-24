@@ -62,7 +62,10 @@ func run():
 		assert(game.hero.visible==(expected==1))
 	var amount=game.stash
 	game.enemies[0].position=game.hero.position
+	game.safe=0
 	game.fight(.1)
+	assert(game.bite==0)
+	game.fight(.65)
 	assert(game.bite>0)
 	game.command(KEY_X)
 	assert(game.bite>0)
@@ -72,7 +75,9 @@ func run():
 	game.pack_ui.decide("bandage")
 	game.treatment_tick(4)
 	assert(game.bite==0 and not game.hero.get_node("Left").visible)
+	game.safe=0
 	game.fight(.1)
+	game.fight(.65)
 	assert(game.dead and game.wood==0)
 	game.free()
 	game=scene.instantiate()
@@ -88,6 +93,7 @@ func run():
 	game.update_view()
 	game.command(KEY_ESCAPE)
 	game.bite=.05
+	game.safe=0
 	game.fight(.1)
 	assert(game.dead)
 	game.free()

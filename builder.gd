@@ -9,7 +9,7 @@ var confirm=null
 const LIST={"camp":["Obóz",6,2.7],"wall":["Palisada",3,1.1],"field":["Pole",3,1.5],"pen":["Kurnik",4,1.5],"smokehouse":["Wędzarnia",6,1.2],
 	"floor":["Podłoga",3,1.5],"panel":["Ściana",2,1.5],"window":["Okno",2,1.5],"door":["Drzwi",3,1.5],"roof":["Dach",3,1.5],
 	"chest":["Skrzynia",3,.75],"well":["Studnia",5,1],"lamp":["Latarnia",2,.36],"bed":["Łóżko",3,1.1],"remove":["Rozbiórka",0,0]}
-const HELP={"camp":"Namiot, schowek i Lena","wall":"Spowalnia zombie","field":"5 rzędów • ręcznie lub z Mają","pen":"Zboże na mięso","smokehouse":"Mięso i opał na racje","floor":"Podstawa domu 3 × 3 m","panel":"Pełna ściana na podłodze","window":"Ściana z oknem","door":"Drzwi przesuwne • E","roof":"Wymaga dwóch ścian","chest":"Dostęp do schowka","well":"Woda co 30 sekund","lamp":"Światło na noc • E","bed":"Odnawia kondycję","remove":"Moduły i palisady"}
+const HELP={"camp":"Namiot, schowek i Lena","wall":"8 uderzeń • naprawa E","field":"5 rzędów • ręcznie lub z Mają","pen":"Zboże na mięso","smokehouse":"Mięso i opał na racje","floor":"Podstawa domu 3 × 3 m","panel":"Pełna ściana na podłodze","window":"Ściana z oknem","door":"Drzwi przesuwne • E","roof":"Wymaga dwóch ścian","chest":"Dostęp do schowka","well":"Woda co 30 sekund","lamp":"Światło na noc • E","bed":"Odnawia kondycję","remove":"Moduły i palisady"}
 var g
 var kind=""
 var ghost

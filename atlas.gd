@@ -35,6 +35,10 @@ func _draw():
 	for p in world.forest.piles:
 		if world.forest.changes[str(p)].logs>0:
 			draw_circle(point(world.trees[p].position),5,Color("f7bb73"))
+	for unit in world.builder.home.units:
+		var id=unit.get_meta("part")
+		if id=="floor": draw_rect(Rect2(point(unit.position)-Vector2(13,13),Vector2(26,26)),Color("ac7858"))
+		if id=="well": draw_circle(point(unit.position),6,Color("6cc6ee"))
 	for site in world.buildings.values():
 		draw_rect(Rect2(point(site.position)-Vector2(7,7),Vector2(14,14)),Color("d4d883"))
 	for site in world.village.plots.values():
@@ -49,6 +53,7 @@ func _draw():
 		draw_circle(point(world.net.camp_pos),16,Color("a9c5ff"),false,3)
 		draw_string(ThemeDB.fallback_font,point(world.net.camp_pos)+Vector2(17,5),"LAN",HORIZONTAL_ALIGNMENT_LEFT,-1,16)
 	draw_circle(point(world.hero.position),6,Color("ffdc6b"))
+	show_route()
 	draw_line(point(world.hero.position),point(world.hero.position-world.hero.basis.z*1.65),Color("ffdc6b"),3)
 	draw_rect(Rect2(520,0,234,520),Color("132327f5"))
 	var names=["OSADY I TEREN","Ty","Mieszkańcy","Zombie","Twój obóz","Obóz LAN","Rolnictwo","Przemysł","Drewno do zebrania","Szlak dostaw","Zwierzyna (×)"]
@@ -58,3 +63,54 @@ func _draw():
 		draw_string(ThemeDB.fallback_font,Vector2(556,37+34*i),names[i],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color(colors[i]))
 	for i in 3:
 		draw_string(ThemeDB.fallback_font,Vector2(537,394+i*38),["Północ     +1 rudy","Dolina      +1 zboża","Brzeg       młyn wodny"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("d4e4dc"))
+
+var marker=null
+var route=PackedVector2Array()
+var start_cell
+var changed=true
+var checked_at=0.0
+
+func set_pin(p):
+	marker=p
+	changed=true
+	route.clear()
+	queue_redraw()
+
+func _gui_input(event):
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			set_pin(null)
+		elif event.button_index==MOUSE_BUTTON_LEFT and Rect2(26,26,468,468).has_point(event.position):
+			var p=(event.position-Vector2(260,260))/9.0
+			set_pin(Vector3(clampf(p.x,-24,24),0,clampf(p.y,-24,24)))
+		else: return
+		accept_event()
+		world.save_game()
+
+func navigate():
+	if marker==null: return
+	if world.hero.position.distance_to(marker)<1.35:
+		set_pin(null)
+		world.notify("Cel osiągnięty")
+		world.save_game()
+		return
+	var cell=world.district.cell(world.hero.position)
+	if not changed and start_cell==cell and world.clock<checked_at: return
+	changed=false
+	start_cell=cell
+	checked_at=world.clock+1
+	route=world.district.grid.get_point_path(cell,world.district.cell(marker))
+
+func show_route():
+	if marker==null: return
+	navigate()
+	if marker==null: return
+	var old=point(world.hero.position)
+	for p in route:
+		var next=point(Vector3(p.x,0,p.y))
+		draw_line(old,next,Color("ffe5a7"),2.6)
+		old=next
+	var dest=point(marker)
+	draw_circle(dest,10,Color("152633"))
+	draw_circle(dest,8,Color("ffc468"),false,3)
+	draw_circle(dest,2,Color.WHITE)
