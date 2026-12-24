@@ -66,6 +66,7 @@ func tick(seconds: float, live=false) -> void:
 			data.meat += 1
 		if data.auto and _blocked().is_empty():
 			data.caps -= WAGE
+			if world: world.community.pay("smokehouse",WAGE)
 			_smoke()
 	grow(data.time if total>=CYCLE else seconds)
 

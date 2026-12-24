@@ -73,7 +73,7 @@ func tick(dt):
 	var v=g.village
 	for i in EXTRA.size():
 		var id=EXTRA[i]
-		if not v.people.has(id) or g.survivors.dead(id) or g.watch.guards.has(id) or v.follower==id: continue
+		if g.community.busy(id) or not v.people.has(id) or g.survivors.dead(id) or g.watch.guards.has(id) or v.follower==id: continue
 		var n=v.people[id]
 		if visitor(id):
 			var close=n.body.position.distance_to(g.hero.position)<2.6
@@ -83,7 +83,13 @@ func tick(dt):
 			var a=i*2.39996+floorf(v.time/6)*PI*.5
 			var goal=g.base.position+Vector3(cos(a),0,sin(a))*(4.0+(i%4)*.68)
 			if g.district.blocked(goal): goal=g.base.position
+			var before=n.body.position
 			v.move(id,goal,dt,"Patrol",false,false,g.base.position)
+			var wallet=g.community.account(id)
+			wallet.patrol+=n.body.position.distance_to(before)
+			if wallet.patrol>=35:
+				wallet.patrol-=35
+				g.community.service(id,1)
 
 func invite(id):
 	if not visitor(id) or g.survivors.dead(id): return
@@ -110,6 +116,7 @@ func switch_job(id,target):
 	if g.cargo and "wood" in [id,target]:
 		g.talk.note="Najpierw pozwól drwalowi dostarczyć drewno."
 		return
+	if g.community.busy(id) or g.community.busy(target): g.community.clear_plan()
 	var a=v.people[id].body.position
 	var b=v.people[target].body.position
 	var vacant=g.survivors.dead(target)

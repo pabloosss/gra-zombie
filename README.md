@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.18
+# Dorzecze · prototyp 0.19
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -7,6 +7,16 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 ![Osada pokazowa w Dorzeczu](docs/osada12.jpg)
 
 *Render geometrii osady w Blenderze. Godot ma własne oświetlenie, efekty, roślinność, napisy i interfejs.*
+
+## Życie osady
+
+Przy namiocie otwórz **Y → S**. Zobaczysz prywatne portfele, zarobki, zakupy, nastroje, przyjaźnie i ostatnie wydarzenia. **1** w tym panelu wstrzymuje lub wznawia samodzielną budowę. Rozmowy i zakupy osobiste pozostają aktywne. **E** przy mieszkańcu pokazuje jego finanse i najbliższą osobę.
+
+- Pensje za wydobycie, wytop i pakowanie (1 kapsel) oraz wędzenie (2) trafiają do pracowników. Medyk otrzymuje opłatę za przeprowadzony zabieg. Za dostawy drewna, mięsa, plonów i towarów, patrol oraz obronę płaci rynek z dostępnego budżetu. Nie ma gwarancji wypłaty za te usługi po wyczerpaniu budżetu kupca.
+- Po około 50 sekundach aktywnej gry mieszkańcy szukają partnera do rozmowy lub budowy. Spotkania wzmacniają więzi. Znajomi szybciej budują razem i mogą pomóc sobie finansowo. Śmierć bliskiej osoby obniża nastrój. Po spotkaniach mieszkańcy mogą kupić posiłek, buty lub kamizelkę.
+- Dwie osoby mogą kupić materiały i wznieść studnię (10 kapsli), do dwóch latarni (po 4) i skrzynię (6). Budują brakujące obiekty, jeśli stać je na zakup i znajdą miejsce. Koszt rozliczają po ukończeniu pracy. Nie pobierają drewna z Twojego schowka. Alarm przerywa pracę do zakończenia walki. Zmiana stanowiska uczestnika lub zablokowanie miejsca może anulować projekt.
+- W pokazie **F4** obserwuj ognisko przez około minutę przy zamkniętych panelach. W zwykłej grze portfele, relacje i stan budowy zapisują się lokalnie. Podczas nieobecności rozliczane są dotychczasowe cykle produkcyjne i związane z nimi pensje. Spotkania i prace budowlane wymagają aktywnej gry.
+- Test: `godot --headless --script test_community.gd`.
 
 ## Rekrutacja i przydziały
 

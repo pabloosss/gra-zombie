@@ -113,5 +113,6 @@ func tick(dt):
 			if not g.enemies.has(best):
 				dangers.erase(best)
 				kills+=1
+				if not g.recruit.visitor(id): g.community.service(id,2)
 	for id in v.people:
 		if not guards.has(id): v.people[id].beat=0.0

@@ -195,6 +195,7 @@ func lumber(dt):
 	if g.cargo:
 		if move("wood",home,dt,"Niesie drewno",false,true):
 			g.stash+=1
+			g.community.service("wood",1)
 			g.recruit.arrivals.gain("wood",2,3)
 			g.cargo=false
 			g.save_game()
@@ -235,7 +236,7 @@ func tick(dt):
 	time+=dt
 	g.recruit.tick(dt)
 	for id in ["shop","doctor"]:
-		if g.survivors.dead(id) or g.watch.guards.has(id): continue
+		if g.community.busy(id) or g.survivors.dead(id) or g.watch.guards.has(id): continue
 		var home=people[id].home
 		move(id,home+Vector3.RIGHT*(.58*sin(time*.78)),dt,"K • Handel" if id=="shop" else "N • Leczenie",false,false,home+Vector3.BACK*3)
 	if not g.base: return
@@ -245,7 +246,7 @@ func tick(dt):
 		var goal=g.hero.position
 		if pos.distance_to(goal)<1.42 and g.clear_path(pos,goal): goal=pos
 		move(follower,goal,dt,"Idę z tobą",false,g.cargo if follower=="wood" else person.box.visible,g.hero.position)
-	if not g.survivors.dead("wood") and follower!="wood" and not g.watch.guards.has("wood"): lumber(dt)
+	if not g.community.busy("wood") and not g.survivors.dead("wood") and follower!="wood" and not g.watch.guards.has("wood"): lumber(dt)
 	var e=g.economy.data
 	var d=g.settlement.data
 	for n in stacks.size(): stacks[n].visible=g.stash>n
@@ -257,7 +258,7 @@ func tick(dt):
 		var site=g.buildings[id] if g.buildings.has(id) else plots[id]
 		var point=site.to_global(Vector3(0,0,1.84))
 		if not people.has(id): create(id,point if id=="depot" else g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48)))
-		if g.survivors.dead(id) or follower==id or g.watch.guards.has(id):
+		if g.community.busy(id) or g.survivors.dead(id) or follower==id or g.watch.guards.has(id):
 			if site.has_node("Smoke"): site.get_node("Smoke").hide()
 			continue
 		var npc=people[id]
@@ -349,13 +350,16 @@ func produce(id,site,point,status,dt):
 			if e.rows[npc.row]==4:
 				e.rows[npc.row]=0
 				e.crops+=g.economy.yield_size()
+				g.community.service(id,2)
 				g.recruit.arrivals.gain(id,0,15)
 			npc.row=-1
 		"pen":
 			e.crops-=1
 			e.meat+=1
+			g.community.service(id,1)
 		"smokehouse":
 			e.caps-=g.economy.WAGE
+			g.community.pay(id,g.economy.WAGE)
 			g.economy._smoke()
 		_: g.settlement.perform(id,e)
 	if id=="pen": g.recruit.arrivals.gain(id,0,12)

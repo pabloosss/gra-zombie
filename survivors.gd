@@ -70,6 +70,7 @@ func die(id):
 	if s.has("grave"): return
 	var p=g.village.people[id].body.position
 	s.hp=0
+	g.community.mourn(id)
 	s.bite=0
 	s.grave=[p.x,p.z]
 	stop(id)

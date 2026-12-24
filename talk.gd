@@ -109,7 +109,7 @@ func draw(ui):
 	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	var state=int(quests.get(who,0))
 	var trade=who in ["doctor","shop"]
-	ui.draw_rect(Rect2(252,74,776,502),ui.BASE)
+	ui.draw_rect(Rect2(252,74,776,554),ui.BASE)
 	ui.draw_rect(Rect2(252,74,776,5),Color(row[1]))
 	ui.face(313,130,row[1])
 	ui.txt(363,124,row[0]+"   /   "+row[2],ui.PAPER,24)
@@ -131,6 +131,8 @@ func draw(ui):
 	if g.base and who not in g.recruit.EXTRA:
 		ui.btn(644,501,300,"Zmień stanowisko",KEY_6)
 	ui.txt(330,530,note,ui.GOLD,14,310)
+	var a=g.community.account(who)
+	ui.txt(330,595,"Portfel  %d kapsli      •      Nastrój  %d%%      •      Bliska osoba  %s"%[a.cash,a.mood,g.community.friend_name(who)],ui.GREEN,16)
 
 func tracker(ui):
 	var quest_top=129 if g.atlas.marker!=null else 75

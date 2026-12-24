@@ -10,7 +10,7 @@ var hits=[]
 var current=0
 
 func sync():
-	visible=g.modal in [KEY_R,KEY_T,KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
+	visible=g.modal in [KEY_S,KEY_R,KEY_T,KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
 	if not visible: return
 	if current!=g.modal:
 		current=g.modal
@@ -54,6 +54,9 @@ func _draw():
 	hits.clear()
 	if not g: return
 	draw_rect(Rect2(0,0,1280,720),Color("081416cc"))
+	if current==KEY_S:
+		g.community.draw(self)
+		return
 	if current==KEY_R:
 		g.recruit.roster(self)
 		return
@@ -193,6 +196,7 @@ func campsite(e):
 		txt(x+120,271,names[i],GOLD,16)
 		for j in 3: btn(x,306+j*57,348,buttons[i][j],KEY_1+i*3+j)
 	btn(826,482,348,"Mieszkańcy i przydziały",KEY_R,true)
+	btn(826,532,348,"Życie osady • finanse",KEY_S)
 	txt(98,515,"Spiżarnia     •     %d zboża      %d mięsa      %d racji"%[e.crops,e.meat,e.food],PAPER,19)
 	txt(98,557,"Zdrowie   %d / 100       Kondycja   %d / 100       Sytość   %d / 100       Woda   %d / 100"%[g.hp,g.stamina,g.hunger,g.thirst],SUB)
 

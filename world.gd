@@ -6,6 +6,7 @@ var wildlife=preload("res://wildlife.gd").new()
 var interact=preload("res://interactions.gd").new()
 var encounters=preload("res://encounters.gd").new()
 var farm=preload("res://homestead.gd").new()
+var community=preload("res://community.gd").new()
 var village=preload("res://village.gd").new()
 var worker:Node3D
 var base:Node3D
@@ -100,6 +101,7 @@ var debug=false
 var perf=Label.new()
 
 func _ready():
+	community.g=self
 	recruit.init(self)
 	survivors.g=self
 	interact.g=self
@@ -253,7 +255,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"community":community.data,"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -328,6 +330,7 @@ func restore():
 				walls.back().set_meta("strength",int(pt[3]))
 				walls.back().scale.y=.68+.04*pt[3]
 		survivors.data=record.get("residents",{})
+		community.data.merge(record.get("community",{}),true)
 		recruit.restore(record.get("recruitment",{}))
 		for id in survivors.data:
 			if survivors.dead(id): survivors.stop(id)
@@ -416,6 +419,13 @@ func refresh_buildings():
 			buildings[k]=Structures.build(self,k,p)
 
 func command(key):
+	if modal==KEY_S:
+		community.command(key)
+		return
+	if modal==KEY_Y and key==KEY_S:
+		community.page=0
+		modal=KEY_S
+		return
 	if modal==KEY_R:
 		recruit.roster_input(key)
 		return
@@ -663,6 +673,7 @@ func work(dt):
 	forest.tick(dt)
 	survivors.tick(dt)
 	watch.tick(dt)
+	community.tick(dt)
 	village.tick(dt)
 	survivors.labels()
 	farm.refresh(dt)
@@ -702,7 +713,9 @@ func treatment_tick(dt):
 	procedure=maxf(0,procedure-dt)
 	bite-=dt
 	if procedure>0: return
-	if procedure_cost=="doctor": economy.data.caps-=8
+	if procedure_cost=="doctor":
+		economy.data.caps-=8
+		community.pay("doctor",8)
 	elif procedure_cost!="saw": inv.bag[procedure_cost]-=1
 	bite=0
 	inv.bleeding=procedure_cost in ["bandage","saw"]
@@ -984,7 +997,7 @@ func update_view():
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
 	sights.queue_redraw()
-	if procedure>0 or modal in [KEY_R,KEY_T,KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
+	if procedure>0 or modal in [KEY_S,KEY_R,KEY_T,KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
 	else: hint.show()
 	var hour=fmod(8+clock/75,24)
 	var daylight=clampf(minf(hour-5,21-hour)/2.0,0,1)

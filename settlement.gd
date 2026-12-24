@@ -103,7 +103,9 @@ func can_reason():
 func pack_can(auto):
 	var reason=can_reason()
 	if reason!="": return reason
-	if auto: g.economy.data.caps-=1
+	if auto:
+		g.economy.data.caps-=1
+		g.community.pay("cans",1)
 	data.metal-=1
 	g.economy.data.food-=1
 	g.inv.chest["can"]=int(g.inv.chest.get("can",0))+1
@@ -138,18 +140,21 @@ func perform(id,s):
 		data.ore = mini(20, int(data.ore) + (3 if north else 2))
 		data.condition -= 1
 		s.caps -= 1
+		g.community.pay("mine",1)
 	if id=="forge" and data.smith and data.forge and data.condition > 0 and data.ore >= 2 and data.metal < 20 and s.caps >= 1 and s.wood >= _fuel():
 		data.ore -= 2
 		data.metal += 1
 		data.condition -= 1
 		s.wood -= _fuel()
 		s.caps -= 1
+		g.community.pay("forge",1)
 	if id=="cans" and data.packer: pack_can(true)
 
 func complete(s):
 	if data.eta<=0: return
 	s.caps += 30 if data.order == "racje" else 15
 	data.delivered += 1
+	g.community.service("depot",2)
 	data.order = ""
 	data.eta = 0
 

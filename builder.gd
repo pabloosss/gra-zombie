@@ -84,10 +84,12 @@ func check():
 	if kind!="camp" and not g.base: return "Najpierw postaw obóz"
 	if g.buildings.has(kind): return "Ten budynek już stoi"
 	if available()<LIST[kind][1]: return "Brakuje drewna • zbieraj E lub podejdź do schowka"
-	var p=ghost.position
+	return space_problem(kind,ghost.position,ghost.rotation.y)
+
+func space_problem(kind,p,rotation):
 	var r=LIST[kind][2]
 	if p.distance_to(g.hero.position)<r+.35 and kind not in H.SIDES+["floor","roof"]: return "Odsuń budowlę od siebie"
-	var problem=home.check(kind,p,ghost.rotation.y)
+	var problem=home.check(kind,p,rotation)
 	if problem!="": return problem
 	if kind in H.SIDES or kind=="roof": return ""
 	if abs(p.x)+r>25 or abs(p.z)+r>25: return "Poza lądem"
