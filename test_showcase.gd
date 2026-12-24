@@ -9,6 +9,8 @@ func go():
 	assert(g.showcase and g.near_base() and g.buildings.size()==3 and g.village.people.size()==13)
 	assert(g.village.plots.size()==4 and g.job)
 	assert(g.builder.home.units.size()==10)
+	assert(g.life.family("field").store=="food")
+	assert(g.life.models.size()==1)
 	g.command(KEY_E)
 	assert(g.modal==KEY_Y)
 	g.command(KEY_ESCAPE)

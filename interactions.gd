@@ -9,6 +9,7 @@ func option(id,label,callable):
 
 func refresh():
 	actions.clear()
+	g.life.offer(self)
 	var loot=g.inv.near_drop(g)
 	if loot>=0:
 		var row=g.inv.drops[loot]

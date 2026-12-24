@@ -1,4 +1,13 @@
-# Dorzecze · prototyp 0.19
+# Dorzecze · prototyp 0.20
+
+### Rodziny i firmy
+
+W obozie wybierz Y → S → 2. Zobaczysz dom, partnera, dziecko, zapas firmy i nastawienie do gracza. F4 otwiera pokaz z rodzinną kuchnią przy oknie domu po stronie dodatniej osi Z. Podejdź do markizy i użyj E.
+
+Po dwóch udanych spotkaniach wolni mieszkańcy z nastrojem od 45% mogą stworzyć rodzinę. Przy włączonej budowie i dostępnym kupcu para wydaje 8 kapsli na dom. Po czterech kolejnych okresach po 30 sekund z nastrojem obojga od 50% pojawia się jedno dziecko. Pozostaje w domu i nie dorasta. Właściciel z co najmniej 6 kapslami wydaje 4 na firmę i 2 na sztukę towaru. Kuchnia sprzedaje racje, apteka bandaże, warsztat złom. Handel przy oknie jest automatyczny.
+
+Rany i nierówne zarobki obniżają nastrój. Spór osłabia więzi. Przy nastroju poniżej 25% i zaufaniu poniżej 40% pojawia się ostrzeżenie. Trzy kolejne takie oceny pozwalają NPC odejść po zakończeniu bieżącego zadania. E → 7 przekazuje 3 kapsle i poprawia nastrój oraz zaufanie. Symulacja działa w aktywnej osadzie poza alarmem.
+
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 

@@ -10,13 +10,20 @@ func state(id):
 		data[id]={"hp":100,"bite":0.0,"lost":false,"gun":false,"ammo":0,"blade":false,"vest":false,"boots":false}
 	return data[id]
 
+func left(id):
+	return data.has(id) and data[id].get("left",false)
+
 func dead(id):
-	return data.has(id) and data[id].hp<=0
+	return left(id) or (data.has(id) and data[id].hp<=0)
 
 func equip_model(id):
 	var n=g.village.people[id]
 	var s=state(id)
 	var b=n.body
+	if left(id):
+		b.hide()
+		n.state="Poza osadą"
+		return
 	if not n.has("pistol"):
 		n.pistol=A.pistol(b.get_node("Right"))
 		n.pistol.position=Vector3(0,-.58,-.16)
@@ -71,6 +78,8 @@ func die(id):
 	var p=g.village.people[id].body.position
 	s.hp=0
 	g.community.mourn(id)
+	var family=g.life.family(id)
+	if family and family.home: g.life.display(family)
 	s.bite=0
 	s.grave=[p.x,p.z]
 	stop(id)
@@ -122,7 +131,7 @@ func labels():
 		if dead(id): continue
 		var s=state(id)
 		var n=g.village.people[id]
-		var info=n.state
+		var info=g.life.speech(id,n.state)
 		if s.bite>0: info="UGRYZIENIE • %d s"%ceili(s.bite)
 		n.label.modulate=Color("ff8564" if s.bite>0 else "fff1cb")
 		n.label.text="%s • %d HP   /   %s"%[g.village.JOBS[id][0],s.hp,info]

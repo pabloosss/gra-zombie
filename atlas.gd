@@ -56,6 +56,7 @@ func _draw():
 		var b=point(world.village.market)
 		draw_dashed_line(a,b,Color("ffe5a7"),2,6)
 	for id in world.village.people:
+		if world.survivors.left(id): continue
 		var npc=world.village.people[id]
 		var s=world.survivors.state(id)
 		if world.recruit.visitor(id) and s.hp>0:

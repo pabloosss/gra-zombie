@@ -67,3 +67,11 @@ static func populate(g):
 	g.safe=180
 	g.work(.02)
 	g.notify("Osada pokazowa   •   Tab   Widok z góry   /   F4   Powrót")
+	var c=g.community
+	for id in ["field","pen"]: c.pay(id,14)
+	for i in 2: c.befriend("field","pen")
+	g.life.meeting("field","pen")
+	var family=g.life.family("field")
+	family.home=[center.x,center.z]
+	family.happy=3
+	g.life.household(family)

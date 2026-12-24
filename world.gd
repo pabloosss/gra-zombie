@@ -6,6 +6,7 @@ var wildlife=preload("res://wildlife.gd").new()
 var interact=preload("res://interactions.gd").new()
 var encounters=preload("res://encounters.gd").new()
 var farm=preload("res://homestead.gd").new()
+var life=preload("res://life.gd").new()
 var community=preload("res://community.gd").new()
 var village=preload("res://village.gd").new()
 var worker:Node3D
@@ -102,6 +103,7 @@ var perf=Label.new()
 
 func _ready():
 	community.g=self
+	life.g=self
 	recruit.init(self)
 	survivors.g=self
 	interact.g=self
@@ -226,6 +228,7 @@ func _ready():
 	roadside.setup(self)
 	frontier.setup(self)
 	recruit.setup()
+	life.setup()
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -255,7 +258,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"community":community.data,"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"life":life.data,"community":community.data,"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -330,6 +333,7 @@ func restore():
 				walls.back().set_meta("strength",int(pt[3]))
 				walls.back().scale.y=.68+.04*pt[3]
 		survivors.data=record.get("residents",{})
+		life.data.merge(record.get("life",{}),true)
 		community.data.merge(record.get("community",{}),true)
 		recruit.restore(record.get("recruitment",{}))
 		for id in survivors.data:
@@ -443,7 +447,7 @@ func command(key):
 	if modal==KEY_X and key==KEY_7: job_id="field"
 	if modal==KEY_O: job_id={KEY_4:"mine",KEY_5:"forge",KEY_8:"depot",KEY_C:"cans"}.get(key,"")
 	if survivors.dead(job_id):
-		notify(village.JOBS[job_id][0]+" • Nie żyje")
+		notify(village.JOBS[job_id][0]+(" • Poza osadą" if survivors.left(job_id) else " • Nie żyje"))
 		return
 	if key==KEY_F6 and showcase and not modal and not dead:
 		watch.raid()
@@ -673,6 +677,7 @@ func work(dt):
 	forest.tick(dt)
 	survivors.tick(dt)
 	watch.tick(dt)
+	life.tick(dt)
 	community.tick(dt)
 	village.tick(dt)
 	survivors.labels()

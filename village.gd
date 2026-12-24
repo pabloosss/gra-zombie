@@ -387,6 +387,7 @@ func closest():
 	var id=""
 	var best=4.0
 	for key in people:
+		if g.survivors.left(key): continue
 		var p=people[key].body.position
 		var distance=p.distance_to(g.hero.position)
 		var forward=Vector3.FORWARD.rotated(Vector3.UP,g.yaw)

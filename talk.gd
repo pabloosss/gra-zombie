@@ -52,6 +52,9 @@ func choose(key):
 		if key==KEY_Z: g.survivors.panel=true
 		else: g.recruit.choose(who,key)
 		return
+	if key==KEY_7:
+		g.life.help(who)
+		return
 	if key==KEY_5:
 		g.survivors.panel=true
 		g.survivors.confirm=false
@@ -109,7 +112,7 @@ func draw(ui):
 	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	var state=int(quests.get(who,0))
 	var trade=who in ["doctor","shop"]
-	ui.draw_rect(Rect2(252,74,776,554),ui.BASE)
+	ui.draw_rect(Rect2(252,74,776,610),ui.BASE)
 	ui.draw_rect(Rect2(252,74,776,5),Color(row[1]))
 	ui.face(313,130,row[1])
 	ui.txt(363,124,row[0]+"   /   "+row[2],ui.PAPER,24)
@@ -133,6 +136,8 @@ func draw(ui):
 	ui.txt(330,530,note,ui.GOLD,14,310)
 	var a=g.community.account(who)
 	ui.txt(330,595,"Portfel  %d kapsli      •      Nastrój  %d%%      •      Bliska osoba  %s"%[a.cash,a.mood,g.community.friend_name(who)],ui.GREEN,16)
+	ui.txt(330,648,g.life.status(a),ui.GOLD,15,407)
+	ui.btn(746,620,242,"7  Wesprzyj • 3 kapsle",KEY_7)
 
 func tracker(ui):
 	var quest_top=129 if g.atlas.marker!=null else 75

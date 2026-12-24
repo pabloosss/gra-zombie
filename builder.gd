@@ -159,6 +159,7 @@ func restore(saved):
 
 func removal_reason():
 	if not target: return "Wskaż moduł lub palisadę"
+	if g.life.private_part(target.position): return "Zamieszkany dom"
 	var id=target.get_meta("part","wall")
 	for b in home.units:
 		if b==target: continue

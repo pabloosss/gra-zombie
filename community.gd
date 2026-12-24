@@ -2,6 +2,7 @@ extends RefCounted
 var g
 var data={"accounts":{},"bonds":{},"news":[],"auto":true,"timer":50.0,"plan":{},"turn":0}
 var page=0
+var families=false
 var preview
 const PROJECTS=["well","lamp","chest"]
 const A=preload("res://art.gd")
@@ -77,7 +78,18 @@ func has_building(kind):
 		if g.builder.home.of(obj)==kind: count+=1
 	return count>=(2 if kind=="lamp" else 1)
 
+func building_name(kind):
+	return "Dom rodzinny" if kind=="house" else g.builder.LIST[kind][0]
+
 func valid(kind,pos):
+	if kind=="house":
+		for actor in [g.hero]+g.enemies:
+			if actor.position.distance_to(pos)<2.5: return false
+		for n in g.village.people.values():
+			if n.body.position.distance_to(pos)<2.05: return false
+		for side in [-1,1]:
+			if g.district.blocked(pos+Vector3.BACK*2*side): return false
+		kind="floor"
 	if g.builder.space_problem(kind,pos,0.0)!="" or g.district.blocked(pos): return false
 	for body in [g.hero]+g.enemies:
 		if pos.distance_to(body.position)<1.55: return false
@@ -92,21 +104,28 @@ func valid(kind,pos):
 	return true
 
 func site(kind):
-	for radius in [5,7,9]:
+	for radius in ([9,11,13,7] if kind=="house" else [5,7,9]):
 		for i in 20:
 			var p=g.base.position+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/20)*radius
 			if valid(kind,p): return p
 	return null
 
 func price(kind):
+	if kind=="house": return 8
 	return int(g.builder.LIST[kind][1])*2
 
 func start():
 	var pool=[]
 	for id in members():
-		if eligible(id) and id not in ["doctor","shop"]: pool.append(id)
+		if eligible(id) and (id not in ["doctor","shop"] or int(data.turn)%4==3): pool.append(id)
 	if pool.is_empty(): return
 	var first=pool[int(data.turn)%pool.size()]
+	for household in g.life.data.families:
+		if household.home or not data.auto: continue
+		var pair=g.life.adults(household)
+		if pair.size()==2 and pair[0] in pool and pair[1] in pool and account(pair[0]).cash+account(pair[1]).cash>=price("house"):
+			first=pair[0]
+			break
 	data.turn+=1
 	pool.erase(first)
 	if pool.is_empty() and eligible("doctor"): pool.append("doctor")
@@ -114,7 +133,12 @@ func start():
 	if pool.is_empty(): return
 	var second=pool[0]
 	for id in pool:
-		if bond(first,id)>bond(first,second): second=id
+		var score=bond(first,id)+(5 if not g.life.family(id) else 0)
+		if score>bond(first,second)+(5 if not g.life.family(second) else 0): second=id
+	var fam=g.life.family(first)
+	if fam:
+		for mate in g.life.adults(fam):
+			if mate in pool: second=mate
 	var team=[first,second]
 	for id in members():
 		var wallet=account(id)
@@ -123,7 +147,9 @@ func start():
 	var kind=""
 	var p=g.base.to_global(Vector3(0,0,3.8))
 	if data.auto and not g.survivors.dead("shop"):
-		for item in PROJECTS:
+		var projects=PROJECTS.duplicate()
+		if fam and not fam.home and uid(second) in fam.parents: projects.push_front("house")
+		for item in projects:
 			if has_building(item) or cash<price(item): continue
 			var target=site(item)
 			if target!=null:
@@ -160,10 +186,11 @@ func finish(pos):
 		spend(a,share)
 		spend(b,cost-share)
 		service("shop",1)
-		g.builder.home.add(kind,pos,0.0)
+		if kind=="house": g.life.build(g.life.family(a),pos)
+		else: g.builder.home.add(kind,pos,0.0)
 		if kind=="well": g.builder.home.rebuild()
 		for id in plan.team: g.recruit.arrivals.gain(id,3,18)
-		text+=" • ukończono: "+g.builder.LIST[kind][0]+" • "+str(cost)+" kapsli"
+		text+=" • ukończono: "+building_name(kind)+" • "+str(cost)+" kapsli"
 		g.notify(text)
 	else:
 		text+=" • rozmowa przy obozie"
@@ -175,6 +202,7 @@ func finish(pos):
 			text=title(rich)+" pomaga • "+title(poor)+" dostaje 1 kapsel"
 	befriend(a,b)
 	report(text)
+	g.life.meeting(a,b)
 	personal(a)
 	personal(b)
 	clear_plan()
@@ -214,11 +242,11 @@ func tick(dt):
 	var together=true
 	for i in 2:
 		var id=plan.team[i]
-		var goal=center+Vector3.RIGHT*(1 if i else -1)*(1.35 if not meeting else .73)
+		var goal=center+Vector3.RIGHT*(1 if i else -1)*((2.35 if plan.kind=="house" else 1.35) if not meeting else .73)
 		var n=v.people[id]
 		var close=n.body.position.distance_to(goal)<.18
 		var label="Rozmowa • "+title(plan.team[1-i]) if close else "Idę na spotkanie"
-		if not meeting: label=("Buduję • " if close else "Niosę materiały • ")+g.builder.LIST[plan.kind][0]
+		if not meeting: label=("Buduję • " if close else "Niosę materiały • ")+building_name(plan.kind)
 		if not v.move(id,goal,dt,label,close and not meeting,not close and not meeting,center): together=false
 		if close and not meeting: n.tool.show()
 	if not together: return
@@ -258,6 +286,8 @@ func mourn(id):
 func command(key):
 	if key in [KEY_ESCAPE,KEY_S]:
 		g.modal=KEY_Y
+	elif key==KEY_2:
+		families=not families
 	elif key==KEY_1:
 		data.auto=not data.auto
 		if not data.auto and not data.plan.is_empty() and data.plan.kind!="": clear_plan()
@@ -267,11 +297,15 @@ func command(key):
 
 func draw(ui):
 	var ids=members()
+	page=mini(page,maxi(0,ceili(ids.size()/8.0)-1))
 	ui.draw_rect(Rect2(54,44,1172,632),ui.BASE)
 	ui.txt(90,98,"Życie osady",ui.PAPER,27)
 	ui.btn(720,68,295,"Budowa NPC • "+("włączona" if data.auto else "wyłączona"),KEY_1,data.auto)
 	ui.btn(1030,68,155,"Obóz",KEY_ESCAPE)
-	for col in [[104,"MIESZKANIEC"],[245,"PORTFEL"],[332,"ZAROBKI"],[417,"ZAKUPY"],[499,"NASTRÓJ"],[597,"BLISKA OSOBA"]]: ui.txt(col[0],140,col[1],ui.SUB,13)
+	ui.btn(360,68,335,"2  Finanse" if families else "2  Rodziny i nastawienie",KEY_2)
+	if families: ui.txt(104,140,"MIESZKANIEC                 DOM I RODZINA                             NASTAWIENIE DO GRACZA",ui.SUB,13)
+	else:
+		for col in [[104,"MIESZKANIEC"],[245,"PORTFEL"],[332,"ZAROBKI"],[417,"ZAKUPY"],[499,"NASTRÓJ"],[597,"BLISKA OSOBA"]]: ui.txt(col[0],140,col[1],ui.SUB,13)
 	for i in 8:
 		if i+page*8>=ids.size(): break
 		var id=ids[i+page*8]
@@ -280,6 +314,21 @@ func draw(ui):
 		ui.draw_rect(Rect2(88,y,675,44),ui.TILE)
 		ui.draw_rect(Rect2(88,y,4,44),Color(g.village.JOBS[id][1]))
 		ui.txt(104,y+28,title(id),ui.PAPER,16,130)
+		if families:
+			var f=g.life.family(id)
+			var line="Bez rodziny"
+			var shop=""
+			if f:
+				line="Dom" if f.home else "Planuje dom"
+				for mate in g.life.adults(f):
+					if mate!=id: line+=" • "+title(mate)
+				if f.child: line+=" + "+f.child
+				if f.store: shop="%s • zapas %d • sprzedano %d"%[g.life.GOODS[f.store][0],f.stock,f.sales]
+			ui.txt(240,y+18,line,ui.PAPER,14,219)
+			ui.txt(240,y+36,shop,ui.SUB,12,219)
+			ui.txt(465,y+18,g.life.status(a),ui.GOLD,13,290)
+			ui.txt(465,y+36,"Nastrój %d%%"%a.mood,ui.SUB,13)
+			continue
 		ui.txt(245,y+28,str(int(a.cash)),ui.GOLD,16)
 		ui.txt(332,y+28,str(int(a.earned)),ui.PAPER,16)
 		ui.txt(417,y+28,str(int(a.spent)),ui.SUB,16)
@@ -291,7 +340,7 @@ func draw(ui):
 		ui.txt(798,185,"Spotkanie za %d s"%ceili(data.timer),ui.PAPER,20)
 	else:
 		ui.txt(798,181,title(project.team[0])+" i "+title(project.team[1]),ui.PAPER,19)
-		ui.txt(798,213,"Rozmowa" if project.kind=="" else "%s • %d kapsli"%[g.builder.LIST[project.kind][0],price(project.kind)],ui.GOLD,17)
+		ui.txt(798,213,"Rozmowa" if project.kind=="" else "%s • %d kapsli"%[building_name(project.kind),price(project.kind)],ui.GOLD,17)
 		ui.txt(798,241,"Alarm • przerwa" if g.watch.alert else ("Spotkanie" if project.phase==0 else "Budowa w toku"),ui.SUB)
 	ui.txt(798,288,"OSTATNIE WYDARZENIA",ui.GREEN,15)
 	for i in data.news.size():
