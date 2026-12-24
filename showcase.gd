@@ -37,7 +37,7 @@ static func populate(g):
 	g.economy.data.crops=8
 	g.economy.data.rows=[4,3,0,4,2]
 	g.economy.data.growth=[0,24,0,0,0]
-	g.economy.data.farmer=false
+	g.economy.data.farmer=true
 	g.economy.data.meat=5
 	g.economy.data.food=9
 	g.economy.data.auto=true
@@ -47,7 +47,7 @@ static func populate(g):
 	g.settlement.data.ore=8
 	for key in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_8,KEY_C,KEY_C]:
 		g.settlement.act(key)
-	g.settlement.tick(20)
+
 	g.hero.position=g.base.position+Vector3(0,0,3.7)
 	g.yaw=0
 	g.hero.rotation.y=0

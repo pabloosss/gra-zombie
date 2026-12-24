@@ -117,34 +117,43 @@ func _fuel() -> int:
 	var p: Vector3 = g.base.position
 	return 0 if p.z >= -8 and maxf(absf(p.x), absf(p.z)) >= 19 else 1
 
-func tick(dt: float) -> void:
+func tick(dt: float, live=false) -> void:
 	if not g.base or dt <= 0 or not is_finite(dt): return
 	var total := float(data.time) + minf(dt, 86400.0)
 	data.time = fmod(total, CYCLE)
 	for i in range(floori(total / CYCLE)):
-		_cycle(g.economy.data)
+		if live: data.market = mini(120, int(data.market) + 2)
+		else: _cycle(g.economy.data)
 
 func _cycle(s: Dictionary) -> void:
+	for id in ["mine","forge","cans"]: perform(id,s)
+	data.market = mini(120, int(data.market) + 2)
+	if data.eta == 1: complete(s)
+	elif data.eta > 1: data.eta -= 1
+	dispatch(s)
+
+func perform(id,s):
 	var north: bool = g.base.position.z < -8
-	if data.miner and data.mine and data.condition > 0 and data.ore < 20 and s.caps >= 1:
+	if id=="mine" and data.miner and data.mine and data.condition > 0 and data.ore < 20 and s.caps >= 1:
 		data.ore = mini(20, int(data.ore) + (3 if north else 2))
 		data.condition -= 1
 		s.caps -= 1
-	if data.smith and data.forge and data.condition > 0 and data.ore >= 2 and data.metal < 20 and s.caps >= 1 and s.wood >= _fuel():
+	if id=="forge" and data.smith and data.forge and data.condition > 0 and data.ore >= 2 and data.metal < 20 and s.caps >= 1 and s.wood >= _fuel():
 		data.ore -= 2
 		data.metal += 1
 		data.condition -= 1
 		s.wood -= _fuel()
 		s.caps -= 1
-	if data.packer: pack_can(true)
-	# Pay only on arrival. The product and purchase budget are reserved at dispatch.
-	data.market = mini(120, int(data.market) + 2)
-	if data.eta > 0:
-		data.eta -= 1
-		if data.eta == 0:
-			s.caps += 30 if data.order == "racje" else 15
-			data.delivered += 1
-			data.order = ""
+	if id=="cans" and data.packer: pack_can(true)
+
+func complete(s):
+	if data.eta<=0: return
+	s.caps += 30 if data.order == "racje" else 15
+	data.delivered += 1
+	data.order = ""
+	data.eta = 0
+
+func dispatch(s):
 	if data.eta > 0 or not data.contract or not data.depot: return
 	var price := 30 if data.meals else 15
 	if data.market < price: return
@@ -176,6 +185,6 @@ func panel() -> String:
 		[_product(), "aktywny" if data.contract else "pauza", data.market])
 	rows.append("Ładunek 3 szt. • 15 za metal lub 30 za racje. Zostają min. 2 racje.")
 	rows.append("9   Przenieś 1 metal do schowka jako złom")
-	var route := "oczekuje" if data.eta == 0 else "%s • %d s" % [data.order, int(data.eta * CYCLE - data.time)]
+	var route = "oczekuje" if data.eta == 0 else data.order + " • w drodze"
 	rows.append("Konwój do Brzegu • %s     Dostawy %d" % [route, data.delivered])
 	return "\n".join(rows)

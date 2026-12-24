@@ -39,6 +39,7 @@ var hunger=100.0
 var thirst=100.0
 var hp=100.0
 var clock=0.0
+var roadside=preload("res://roadside.gd").new()
 var autosave=0.0
 var inv=preload("res://inventory.gd").new()
 var pack_ui=preload("res://pack_ui.gd").new()
@@ -128,13 +129,13 @@ func _ready():
 	env.background_mode=Environment.BG_SKY
 	env.sky=Sky.new()
 	var sky=ProceduralSkyMaterial.new()
-	sky.sky_top_color=Color("51718b")
-	sky.sky_horizon_color=Color("e5c597")
+	sky.sky_top_color=Color("388aca")
+	sky.sky_horizon_color=Color("d4e9ec")
 	sky.ground_horizon_color=sky.sky_horizon_color
 	env.sky.sky_material=sky
 	env.fog_enabled=true
 	env.fog_light_color=Color("b8b7a5")
-	env.fog_density=.018
+	env.fog_density=.009
 	sun.light_color=Color("ffdfab")
 	sun.light_energy=1.18
 	sun.rotation_degrees=Vector3(-32,-127,0)
@@ -212,13 +213,14 @@ func _ready():
 	showcase=get_tree().get_meta("village_demo",false)
 	if showcase: preload("res://showcase.gd").populate(self)
 	else: restore()
+	roadside.setup(self)
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
 	update_view()
 
 func spawn(p:Vector3):
-	var z=Art.person(self,"87373a",true)
+	var z=Art.person(self,["9b3931","465c77","926341","57716b"][enemies.size()%4],true)
 	z.position=p
 	z.set_meta("hp",2)
 	enemies.append(z)
@@ -241,7 +243,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"version":10,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -268,6 +270,7 @@ func restore():
 		safe=clampf(record.get("protection",safe),0,35)
 		var pin=record.get("pin",[])
 		if pin.size()==2: atlas.set_pin(Vector3(pin[0],0,pin[1]))
+		roadside.ready=record.get("roadside",{})
 		cargo=record.get("cargo",false)
 		record_stats.merge(record.get("record_stats",{}),true)
 		economy.data.merge(record.economy,true)
@@ -810,10 +813,11 @@ func _physics_process(dt):
 			update_view()
 			return
 		clock+=dt
+		roadside.sync()
 		family.tick(dt)
 		if base:
-			economy.tick(dt)
-			settlement.tick(dt)
+			economy.tick(dt,true)
+			settlement.tick(dt,true)
 		hunger=maxf(0,hunger-dt*.17)
 		thirst=maxf(0,thirst-dt*.23)
 		if hunger<=0 or thirst<=0: hp-=dt*1.5

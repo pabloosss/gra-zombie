@@ -20,7 +20,7 @@ func setup(g):
 	world=g
 	for i in HOUSES.size():
 		var p=HOUSES[i]
-		var color=["c2b9a2","ae8263","697b77"][i]
+		var color=["eee2c3","d09146","547599"][i]
 		for side in [-1,1]:
 			var edge=p+Vector3(side*3,0,0)
 			var front=p+Vector3(side*1.9,0,2)
@@ -32,6 +32,15 @@ func setup(g):
 		Art.block(g,p+Vector3(0,1.5,-2),Vector3(6,3,.18),color)
 		Art.block(g,p+Vector3(0,2.66,2),Vector3(1.7,.68,.18),color)
 		Art.block(g,p+Vector3(0,2.65,2.13),Vector3(2.65,.5,.1),"203234")
+		Art.block(g,p+Vector3.UP*3.12,Vector3(6.45,.21,4.42),"303d46")
+		Art.block(g,p+Vector3(0,3.126,2.22),Vector3(6.45,.148,.06),["cc4938","fff1ca","a9ccdb"][i])
+		for side in [-1,1]:
+			var center=p+Vector3(1.913*side,1.47,2.112)
+			Art.block(g,center,Vector3(1.61,1.34,.08),"f5ead2")
+			Art.block(g,center+Vector3.BACK*.06,Vector3(1.46,1.19,.06),"295063")
+			Art.block(g,center+Vector3.BACK*.1,Vector3(.07,1.24,.037),"fcf2d8")
+			Art.block(g,center+Vector3(.34,.22,.11),Vector3(.53,.052,.025),"7397a3")
+			Art.block(g,center+Vector3(0,-.73,.09),Vector3(1.78,.11,.34),"46535a")
 		var sign=Label3D.new()
 		g.add_child(sign)
 		sign.text=NAMES[i].to_upper()

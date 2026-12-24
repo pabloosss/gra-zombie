@@ -43,7 +43,20 @@ func create(id,p,existing=null):
 	body.position=p
 	body.get_node("Bag").hide()
 	body.get_node("Vest").visible=id in ["mine","forge"]
-	Art.block(body,Vector3(0,1.78,-.03),Vector3(.41,.085,.425),row[1])
+	var head=body.get_node("Head")
+	if id in ["field","pen"]:
+		Art.block(head,Vector3(0,.157,0),Vector3(.76,.048,.7),"e4b760")
+		Art.block(head,Vector3(0,.249,0),Vector3(.456,.16,.414),"c98936")
+	elif id in ["mine","forge"]:
+		Art.block(head,Vector3(0,.215,0),Vector3(.51,.198,.49),"ef9c24")
+		Art.block(head,Vector3(0,.136,-.067),Vector3(.56,.05,.54),"ffc443")
+		Art.block(head,Vector3(0,.225,-.267),Vector3(.12,.115,.068),"fff6bd")
+	elif id in ["smokehouse","cans","shop"]:
+		Art.block(body,Vector3(0,1.045,-.208),Vector3(.395,.632,.058),"75472f")
+		Art.block(body,Vector3(0,1.08,-.24),Vector3(.28,.136,.024),"995938")
+	else:
+		Art.block(head,Vector3(0,.201,0),Vector3(.474,.158,.475),row[1])
+		Art.block(head,Vector3(0,.139,-.223),Vector3(.487,.041,.217),row[1])
 	if id=="doctor":
 		Art.block(body,Vector3(0,1.23,-.241),Vector3(.19,.055,.025),"cc4938")
 		Art.block(body,Vector3(0,1.23,-.242),Vector3(.055,.19,.025),"cc4938")
@@ -51,6 +64,9 @@ func create(id,p,existing=null):
 	var tool=Art.joint(hand,Vector3(0,-.58,-.13),"Tool")
 	if id=="wood":
 		Art.hatchet(tool)
+	elif id=="field":
+		Art.block(tool,Vector3(0,.104,0),Vector3(.045,.918,.046),"975730")
+		Art.block(tool,Vector3(0,.533,-.084),Vector3(.217,.055,.216),"919a9b")
 	else:
 		Art.block(tool,Vector3(0,.09,0),Vector3(.046,.64,.046),"985932")
 		Art.block(tool,Vector3(0,.36,0),Vector3(.1,.13,.5 if id=="mine" else .23),"859294")
@@ -76,7 +92,7 @@ func create(id,p,existing=null):
 	label.modulate=Color("fff1cb")
 	label.visibility_range_end=12
 	label.text=row[0]+"  /  "+row[2]
-	people[id]={"body":body,"label":label,"tool":tool,"box":load_node,"phase":float(people.size()),"state":"","home":p}
+	people[id]={"body":body,"label":label,"tool":tool,"box":load_node,"phase":float(people.size()),"state":"","home":p,"worked":0.0,"stuck":0.0,"delivered":0,"row":-1}
 	return body
 
 func camp():
@@ -157,6 +173,8 @@ func move(id,goal,dt,activity,working=false,carrying=false,face=null):
 	body.get_node("Left").rotation.x=1.37 if carrying else (.72+.36*cycle if action else .24-step*.78-.06*cycle)
 	npc.tool.visible=action and id in ["wood","mine","forge","field"]
 	npc.box.visible=carrying
+	npc.stuck=npc.stuck+dt if not walking and body.position.distance_to(goal)>.18 else 0.0
+	if npc.stuck>1: activity="Brak drogi"
 	if npc.state!=activity:
 		npc.state=activity
 		npc.label.text=JOBS[id][0]+"  /  "+activity
@@ -223,16 +241,27 @@ func tick(dt):
 	for id in g.buildings.keys()+plots.keys():
 		var site=g.buildings[id] if g.buildings.has(id) else plots[id]
 		var point=site.to_global(Vector3(0,0,1.84))
-		if not people.has(id): create(id,g.base.to_global(Vector3(-1,0,1)))
+		if not people.has(id): create(id,point if id=="depot" else g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48)))
+		var npc=people[id]
 		var status=""
-		var progress=e.time/20.0 if g.buildings.has(id) else d.time/20.0
+
 		match id:
 			"field":
 				if not e.farmer: status="G • Przydziel"
 				elif e.crops+g.economy.yield_size()>40: status="Pełny spichlerz"
-				point=site.to_global(Vector3(e.next_row*.55-1.1,0,1.76))
+				if npc.row<0:
+					npc.row=e.rows.find(4)
+					if npc.row<0:
+						for j in 5:
+							var r=(int(e.next_row)+j)%5
+							if e.rows[r]<3:
+								npc.row=r
+								break
+				if npc.row>=0: point=site.to_global(Vector3(npc.row*.55-1.1,0,1.76))
+				elif status=="": status="Rośnie zboże"
 			"pen":
-				if e.crops<1: status="Brak zboża"
+				if not e.keeper: status="G • Przydziel"
+				elif e.crops<1: status="Brak zboża"
 				elif e.meat>=40: status="Pełna spiżarnia"
 				for i in 2:
 					var hen=site.get_node("Bird"+str(i))
@@ -252,22 +281,78 @@ func tick(dt):
 				status=g.settlement.can_reason() if d.packer else "O • Przydziel"
 			"depot":
 				if d.eta>0:
-					move(id,market+Vector3.BACK*1.6,dt,"Dostawa • "+d.order,false,true,market)
-				else: move(id,point,dt,"Czeka na ładunek" if d.contract else "O • Kontrakt",false,false,site.position)
+					if move(id,market+Vector3.BACK*1.6,dt,"Dostawa • "+d.order,false,true,market):
+						g.settlement.complete(e)
+						npc.box.hide()
+				elif move(id,point,dt,"Czeka na ładunek" if d.contract else "O • Kontrakt",false,false,site.position):
+					g.settlement.dispatch(e)
 				continue
+		produce(id,site,point,status,dt)
 		if site.has_node("Smoke"):
 			var smoke=site.get_node("Smoke")
-			smoke.visible=status==""
+			smoke.visible=status=="" and npc.worked>0 and npc.worked<WORK
 			for puff in smoke.get_children():
 				var age=fmod(time*.54+puff.get_index()*.23,1.0)
 				puff.position=Vector3(age*.52,age*1.65,0)
 				puff.scale=Vector3.ONE*(.36+age)
-		if status!="":
-			move(id,point,dt,status,false,false,site.position)
-		elif progress>.68:
-			move(id,g.base.to_global(Vector3(1.3,0,1.26)),dt,"Dostarcza",false,true,g.base.position)
-		else:
-			move(id,point,dt,JOBS[id][2],true,false,site.position)
+
+const WORK=9.0
+const LANES=["field","pen","smokehouse","mine","forge","cans"]
+
+func produce(id,site,point,status,dt):
+	var npc=people[id]
+	var e=g.economy.data
+	if status!="":
+		npc.worked=0
+		npc.row=-1
+		move(id,point,dt,status,false,false,site.position)
+		return
+	if npc.worked<WORK:
+		var close=npc.body.position.distance_to(point)<.18
+		var text=JOBS[id][2]
+		if id=="field": text="Zbiera" if e.rows[npc.row]==4 else "Sieje"
+		if move(id,point,dt,text+" • %d s"%ceili(WORK-npc.worked) if close else "Idzie do pracy",close,false,site.position):
+			npc.worked+=dt
+		if npc.worked>=WORK and id=="field" and e.rows[npc.row]<3:
+			e.rows[npc.row]=3
+			e.growth[npc.row]=g.economy.GROW
+			e.next_row=(npc.row+1)%5
+			npc.row=-1
+			npc.worked=0
+		return
+	var home=g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48))
+	if not move(id,home,dt,"Do magazynu",false,true,g.base.position): return
+	# Status was checked this frame, including any previous worker's transaction.
+	match id:
+		"field":
+			if e.rows[npc.row]==4:
+				e.rows[npc.row]=0
+				e.crops+=g.economy.yield_size()
+			npc.row=-1
+		"pen":
+			e.crops-=1
+			e.meat+=1
+		"smokehouse":
+			e.caps-=g.economy.WAGE
+			g.economy._smoke()
+		_: g.settlement.perform(id,e)
+	npc.delivered+=1
+	npc.worked=0
+	npc.box.hide()
+
+func enabled(id):
+	var d=g.settlement.data
+	var e=g.economy.data
+	return {"pen":e.keeper,"field":e.farmer,"wood":g.job,"smokehouse":e.auto,"mine":d.miner,"forge":d.smith,"depot":d.contract,"cans":d.packer}.get(id,false)
+
+func assign(id):
+	match id:
+		"wood": g.command(KEY_F)
+		"field": g.notify(g.farm.toggle())
+		"pen": g.notify(g.economy.act(KEY_9))
+		"smokehouse": g.notify(g.economy.act(KEY_5))
+		_: g.notify(g.settlement.act({"mine":KEY_4,"forge":KEY_5,"depot":KEY_8,"cans":KEY_C}[id]))
+	g.save_game()
 
 func closest():
 	var id=""

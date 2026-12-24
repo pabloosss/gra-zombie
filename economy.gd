@@ -17,7 +17,7 @@ var data: Dictionary = {
 	"rows":[0,0,0,0,0],"growth":[0.0,0.0,0.0,0.0,0.0],"farmer":false,"next_row":0,
 	"rest_ready":0.0,"fire_ready":0.0,
 	"wood": 0, "crops": 0, "meat": 0, "food": 0, "caps": 10,
-	"field": false, "pen": false, "smokehouse": false,
+	"field": false, "keeper":true, "pen": false, "smokehouse": false,
 	"auto": false, "time": 0.0, "budget": 100
 }
 
@@ -48,7 +48,7 @@ func farm_cycle():
 			data.next_row=(index+1)%5
 			break
 
-func tick(seconds: float) -> void:
+func tick(seconds: float, live=false) -> void:
 	if seconds <= 0.0 or not is_finite(seconds):
 		return
 	var first_step=CYCLE-data.time
@@ -59,8 +59,9 @@ func tick(seconds: float) -> void:
 	for i in range(mini(floori(total / CYCLE), CAPACITY * 3)):
 		data.budget = mini(100, int(data.budget) + 1)
 		grow(first_step if i==0 else CYCLE)
+		if live: continue
 		farm_cycle()
-		if data.pen and data.crops >= 1 and data.meat < CAPACITY:
+		if data.keeper and data.pen and data.crops >= 1 and data.meat < CAPACITY:
 			data.crops -= 1
 			data.meat += 1
 		if data.auto and _blocked().is_empty():
@@ -97,6 +98,10 @@ func act(key: int) -> String:
 		data[spec[0]] = true
 		return "Gotowe • " + spec[1]
 	match key:
+		KEY_9:
+			if not data.pen: return "Najpierw postaw kurnik."
+			data.keeper=not data.keeper
+			return "Leon obsługuje kurnik." if data.keeper else "Praca w kurniku wstrzymana."
 		KEY_4:
 			if data.auto:
 				return "Zwolnij stanowisko klawiszem 5."

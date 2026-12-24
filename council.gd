@@ -88,8 +88,7 @@ func _draw():
 	elif current==KEY_P:
 		family()
 	elif current==KEY_G:
-		txt(98,153,"OD POLA DO SPIŻARNI     /     cykl za %d s"%ceili(20-e.time),SUB)
-		meter(575,143,601,e.time/20.0)
+		txt(98,153,"OD POLA DO SPIŻARNI     /     Zamknij panel, żeby wznowić pracę osady",SUB)
 		for i in 3:
 			var id=["field","pen","smokehouse"][i]
 			var row=g.village.JOBS[id]
@@ -97,13 +96,14 @@ func _draw():
 			draw_rect(Rect2(x,178,348,192),Color("192e30"))
 			face(x+48,227,row[1])
 			txt(x+93,220,row[0],PAPER,21)
-			txt(x+93,247,("Praca ręczna" if id=="field" and not e.farmer else row[2]) if e[id] else "Brak stanowiska",SUB)
+			txt(x+93,247,g.village.people[id].state if g.village.people.has(id) else "Brak stanowiska",SUB,15,243)
 			txt(x+20,294,["Zboże","Mięso","Racje"][i]+"    %d / 40"%[e.crops,e.meat,e.food][i],GOLD,21)
 			txt(x+20,328,["%d zboża z rzędu • wzrost 60 s"%g.economy.yield_size(),"1 zboże daje 1 mięso","1 mięso i 1 drewno dają 1 rację"][i],SUB)
 			meter(x+20,348,304,[e.crops,e.meat,e.food][i]/40.0)
 			var spec=g.economy.BUILDINGS[KEY_1+i]
 			if not e[id]: btn(x,385,348,"%s  /  %d drewna"%[spec[1],spec[2]],KEY_1+i)
 			elif id=="field": btn(x,385,348,"Maja   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
+			elif id=="pen": btn(x,385,348,"Leon   /   "+("Wstrzymaj" if e.keeper else "Przydziel do kurnika"),KEY_9,e.keeper)
 			else: txt(x+16,413,spec[1]+"   /   zbudowano",GREEN)
 		btn(98,446,348,"Wędź jedną rację",KEY_4)
 		btn(462,446,348,"Jan   /   "+("Zwolnij" if e.auto else "Zatrudnij za 2 kapsle"),KEY_5,e.auto)
@@ -132,7 +132,7 @@ func _draw():
 				txt(982,y+34,g.village.people[id].state if g.village.people.has(id) else "Gotowe",GOLD,14,200)
 		btn(98,524,326,"Serwis za 1 złom",KEY_6)
 		btn(436,524,322,"1 metal do schowka",KEY_9)
-		txt(782,549,"Dostawy  %d   /   "%d.delivered+("%d s"%ceili(d.eta*20-d.time) if d.eta>0 else "oczekiwanie"),SUB)
+		txt(782,549,"Dostawy  %d   /   "%d.delivered+("w drodze" if d.eta>0 else "oczekiwanie"),SUB)
 	draw_line(Vector2(98,585),Vector2(1182,585),TILE,2)
 	txt(98,627,g.toast if g.ttl>0 else "Gra lokalna wstrzymana    /    Kliknij wybraną czynność lub użyj klawisza.",GOLD,17,1076)
 

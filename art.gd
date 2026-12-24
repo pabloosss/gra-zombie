@@ -86,35 +86,48 @@ static func oval(root:Node3D,pos:Vector3,size:Vector3,tint:String):
 
 static func person(root:Node3D, coat:String, undead=false) -> Node3D:
 	var body=joint(root,Vector3.ZERO,"Walker")
-	var fabric="4d564c" if coat=="ffb43e" else coat
-	var skin="8a9070" if undead else "b38062"
-	var dark="24292a"
+	var fabric="cc6b31" if coat=="ffb43e" else coat
+	var skin="91ad72" if undead else ["df9d69","be805b","e7af85","a76a4e"][coat.hex_to_int()%4]
+	var dark="242936"
+	var hair=["392b2c","633827","402e23","8c5236"][coat.hex_to_int()%4]
 	for i in [-1,1]:
 		var leg=joint(body,Vector3(.128*i,.86,0),"LegL" if i<0 else "LegR")
-		oval(leg,Vector3(0,-.21,0),Vector3(.25,.55,.3),"374047")
-		oval(leg,Vector3(0,-.59,0),Vector3(.19,.46,.25),"303738")
-		block(leg,Vector3(0,-.77,-.045),Vector3(.2,.18,.33),dark)
-		var arm=joint(body,Vector3(i*.29,1.39,0),"Left" if i<0 else "Right")
-		oval(arm,Vector3(0,-.15,0),Vector3(.205,.46,.24),fabric)
-		oval(arm,Vector3(0,-.425,-.06),Vector3(.168,.32,.19),fabric).rotation.x=.38
-		oval(arm,Vector3(0,-.59,-.13),Vector3(.145,.2,.17),skin if undead else dark)
+		block(leg,Vector3(0,-.34,0),Vector3(.236,.73,.302),"344859" if not undead else "444244")
+		block(leg,Vector3(0,-.735,-.045),Vector3(.242,.24,.385),dark)
+		block(leg,Vector3(i*.107,-.22,.012),Vector3(.064,.18,.24),"465662")
+		var arm=joint(body,Vector3(i*.355,1.39,0),"Left" if i<0 else "Right")
+		block(arm,Vector3(0,-.13,0),Vector3(.195,.391,.295),fabric)
+		block(arm,Vector3(0,-.396,-.045),Vector3(.171,.28,.21),skin if undead else fabric).rotation.x=.32
+		block(arm,Vector3(0,-.59,-.13),Vector3(.176,.185,.205),skin if undead else dark)
 		arm.rotation.x=1.28 if undead else .12
-		if not undead: block(arm,Vector3(0,-.24,0),Vector3(.19,.055,.226),"c47839")
-	oval(body,Vector3(0,1.13,0),Vector3(.65,.86,.46),fabric)
-	block(body,Vector3(0,.91,0),Vector3(.55,.108,.41),"382b27")
-	oval(body,Vector3(0,1.64,-.085 if undead else 0),Vector3(.37,.45,.385),skin)
+		block(arm,Vector3(0,-.254,0),Vector3(.202,.063,.3),"743430" if undead else "e5c694")
+	block(body,Vector3(0,1.145,0),Vector3(.506,.625,.368),fabric)
+	block(body,Vector3(0,.928,0),Vector3(.535,.095,.396),"392e2d")
+	block(body,Vector3(0,.928,-.21),Vector3(.108,.077,.028),"d0ad67")
+	var head=joint(body,Vector3(0,1.66,-.106 if undead else 0),"Head")
+	block(head,Vector3.ZERO,Vector3(.436,.429,.41),skin)
+	block(head,Vector3(0,.188,.012),Vector3(.466,.095,.44),hair)
+	block(head,Vector3(0,.067,.182),Vector3(.45,.2,.08),hair)
 	for i in [-1,1]:
-		block(body,Vector3(i*.077,1.65,-.256 if undead else -.17),Vector3(.075,.035,.038),dark)
+		block(head,Vector3(i*.21,.086,.02),Vector3(.05,.157,.352),hair)
+		block(head,Vector3(i*.095,-.014,-.211),Vector3(.059,.069,.023),"ffdc68" if undead else dark)
+		block(head,Vector3(i*.096,.046,-.216),Vector3(.099,.024,.021),hair).rotation.z=i*(.4 if undead else .09)
+		if not undead: block(body,Vector3(i*.168,1.21,-.19),Vector3(.066,.466,.044),"38434a")
+	block(head,Vector3(0,-.121,-.21),Vector3(.16,.092 if undead else .019,.02),"492827" if undead else "854e3b")
 	if undead:
-		oval(body,Vector3(-.065,1.25,-.2),Vector3(.19,.29,.06),"512b29")
+		head.rotation.z=.19
+		block(head,Vector3(-.03,-.094,-.226),Vector3(.074,.029,.026),"dddbc0")
+		block(body,Vector3(-.065,1.25,-.186),Vector3(.19,.26,.024),"622e32").rotation.z=.22
 		body.rotation.z=.09
 	else:
-		oval(body,Vector3(0,1.78,0),Vector3(.397,.25,.42),dark)
-		block(body,Vector3(0,1.72,-.182),Vector3(.33,.041,.265),dark)
+		block(body,Vector3(0,1.437,0),Vector3(.49,.111,.419),"323f45")
+		if coat=="ffb43e":
+			block(head,Vector3(0,.221,0),Vector3(.491,.167,.478),"294547")
+			block(head,Vector3(0,.159,-.24),Vector3(.48,.044,.23),"213439")
 		var vest=joint(body,Vector3.ZERO,"Vest")
 		block(vest,Vector3(0,1.2,0),Vector3(.57,.45,.48),"28312b")
 		var bag=joint(body,Vector3.ZERO,"Bag")
-		oval(bag,Vector3(0,1.23,.26),Vector3(.59,.75,.41),"554739")
+		block(bag,Vector3(0,1.23,.26),Vector3(.56,.64,.34),"554739")
 		block(bag,Vector3(0,1.17,.423),Vector3(.415,.32,.094),"766147")
 		block(bag,Vector3(0,1.5,.34),Vector3(.64,.16,.17),"887554")
 		for i in [-1,1]:
@@ -132,10 +145,11 @@ static func hatchet(root:Node3D)->Node3D:
 
 static func hands(camera:Node3D)->Node3D:
 	var n=joint(camera,Vector3.ZERO,"Grip")
-	oval(n,Vector3(.06,-.105,.195),Vector3(.176,.184,.48),"465343").rotation.x=.46
-	oval(n,Vector3(.025,-.03,.047),Vector3(.153,.167,.185),"262829")
+	block(n,Vector3(.06,-.105,.195),Vector3(.176,.184,.48),"bf612c").rotation.x=.46
+	block(n,Vector3(.025,-.03,.047),Vector3(.153,.167,.185),"262829")
 	for i in 4:
-		oval(n,Vector3(-.016,.031-i*.026,-.012),Vector3(.079,.033,.077),"433831")
+		block(n,Vector3(-.016,.031-i*.026,-.012),Vector3(.079,.033,.077),"433831")
+	block(n,Vector3(.044,-.035,.112),Vector3(.183,.192,.072),"202b31").rotation.x=.46
 	hatchet(n).rotation.x=-.32
 	for m in n.find_children("*","MeshInstance3D",true,false):
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -164,28 +178,43 @@ static func landscape(root:Node3D):
 	noise.frequency=.104
 	tex.noise=noise
 	tex.color_ramp=Gradient.new()
-	tex.color_ramp.add_point(.33,Color("8b8055"))
-	tex.color_ramp.add_point(.51,Color("616b38"))
-	tex.color_ramp.set_color(0,Color("524834"))
-	tex.color_ramp.set_color(3,Color("455335"))
+	tex.color_ramp.add_point(.33,Color("96b656"))
+	tex.color_ramp.add_point(.51,Color("7eaa51"))
+	tex.color_ramp.set_color(0,Color("b4bd69"))
+	tex.color_ramp.set_color(3,Color("518949"))
 	tex.color_ramp.offsets=PackedFloat32Array([0,.33,.51,1])
 	ground.material_override=ground.material_override.duplicate()
 	ground.material_override.albedo_color=Color.WHITE
 	ground.material_override.albedo_texture=tex
-	block(root,Vector3(0,0,-6),Vector3(52,.025,3),"656260")
+	block(root,Vector3(0,0,-6),Vector3(52,.025,3),"525863")
 	for i in range(-8,9):
 		block(root,Vector3(i*3,.02,-6),Vector3(1.45,.02,.1),"edcf91")
-	block(root,Vector3(0,-.52,0),Vector3(140,.5,140),"365965")
+	block(root,Vector3(0,-.52,0),Vector3(140,.5,140),"398ba1")
 	for i in 550:
 		var p=Vector3(randf_range(-25,25),.06,randf_range(-25,25))
 		if abs(p.z+6)<1.6: continue
 		instance_at(p,Vector3(.13,randf_range(.12,.38),.12),["c4bc65","536936","aab461"].pick_random())
+	for side in [-1,1]:
+		instance_at(Vector3(0,.015,-6+side*1.38),Vector3(52,.015,.05),"f4ead1")
+		instance_at(Vector3(0,-.008,-6+side*1.69),Vector3(52,.015,.39),"b4a57b")
+		for i in range(-5,6):
+			var p=Vector3(i*5,0,-6+side*1.89)
+			instance_at(p+Vector3.UP*.26,Vector3(.095,.52,.1),"edebd6")
+			instance_at(p+Vector3.UP*.443,Vector3(.1,.09,.11),"c85636")
 	for p in [Vector3(-10,0,-9),Vector3(14,0,-3)]:
-		block(root,p+Vector3.UP*.43,Vector3(3.6,.68,1.55),"923e32")
-		block(root,p+Vector3.UP*.98,Vector3(1.95,.65,1.44),"394d51")
+		var paint="be4830" if p.x<0 else "387c91"
+		block(root,p+Vector3.UP*.51,Vector3(3.6,.59,1.55),paint)
+		block(root,p+Vector3(-.12,1.07,0),Vector3(2.12,.54,1.46),"274452")
+		block(root,p+Vector3(-.12,1.37,0),Vector3(2.21,.096,1.51),paint)
+		for j in [-1,0,1]:
+			block(root,p+Vector3(j*1.03-.12,1.062,0),Vector3(.092,.56,1.495),paint)
 		for x in [-1,1]:
+			block(root,p+Vector3(x*1.81,.35,0),Vector3(.13,.15,1.59),"303540")
+			block(root,p+Vector3(x*1.81,.58,0),Vector3(.04,.18,.76),"363e44")
 			for z in [-1,1]:
-				block(root,p+Vector3(x,.3,z*.79),Vector3(.62,.6,.16),"252626")
+				block(root,p+Vector3(x*1.81,.62,z*.572),Vector3(.06,.172,.31),"ffe8a3" if x>0 else "7e2824")
+				block(root,p+Vector3(x*1.13,.3,z*.79),Vector3(.62,.6,.16),"252626")
+				block(root,p+Vector3(x*1.13,.3,z*.885),Vector3(.329,.309,.053),"98a2a3")
 
 static func outskirts(root:Node3D):
 	for i in 38:

@@ -13,6 +13,10 @@ func refresh():
 	if loot>=0:
 		var row=g.inv.drops[loot]
 		option("drop","Podnieś %s ×%d"%[g.inv.ITEMS[row[0]][0],row[1]],pickup)
+	var spot=g.roadside.nearby()
+	if spot>=0:
+		var item=g.roadside.SPOTS[spot][0]
+		option("road","Podnieś • "+g.inv.ITEMS[item][0],g.roadside.take.bind(spot))
 	var station=g.builder.home.nearest()
 	var i=g.farm.row()
 	var use_station=station and (i<0 or station.position.distance_to(g.hero.position)<1.55)
@@ -35,7 +39,13 @@ func refresh():
 	if person!="":
 		var key={"shop":KEY_K,"doctor":KEY_N,"wood":KEY_F,"field":KEY_G,"pen":KEY_G,"smokehouse":KEY_G}.get(person,KEY_O)
 		var title={"shop":"Handel","doctor":"Leczenie","wood":"Zmień pracę"}.get(person,g.village.JOBS[person][2])
-		option(person,g.village.JOBS[person][0]+" • "+title,g.command.bind(key))
+		if person in ["shop","doctor"]:
+			option(person,g.village.JOBS[person][0]+" • "+title,g.command.bind(key))
+		else:
+			var action="Wstrzymaj" if g.village.enabled(person) else "Uruchom"
+			option(person,"%s • %s • %s"%[g.village.JOBS[person][0],action,title if person!="wood" else "Wyrąb"],g.village.assign.bind(person))
+			if g.village.people[person].body.position.distance_to(g.hero.position)<1.3:
+				actions.push_front(actions.pop_back())
 	var site=g.district.site(g.hero.position)
 	if site>=0:
 		if g.clock>=g.district.ready_at[site]: option("loot","Przeszukaj • "+g.district.NAMES[site],g.command.bind(KEY_L))
