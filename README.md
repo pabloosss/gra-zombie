@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.14
+# Dorzecze · prototyp 0.15
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -11,7 +11,7 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 ## Obrona osady i wyprawy
 
 - **F4 → F6** uruchamia najazd w osadzie pokazowej i kończy osłonę. W zwykłej grze pierwszy najazd może nastąpić po 100 sekundach aktywnej gry z obozem bez osłony. Kolejne mają co najmniej 120 sekund odstępu.
-- Mieszkańcy osady przerywają pracę, gdy zombie podejdą na 11,5 m od namiotu. Do jednego celu rusza do dwóch obrońców. Po walce wracają do obowiązków. Nina i Ada pozostają przy swoich punktach. NPC nie odnoszą jeszcze ran. Napastnik, który utrzyma się 5 sekund przy namiocie, może zniszczyć jedną rację. W LAN obroną kieruje host, postacie pracowników pozostają lokalne.
+- Mieszkańcy osady przerywają pracę, gdy zombie podejdą na 11,5 m od namiotu. Do jednego celu rusza do dwóch obrońców. Po walce wracają do obowiązków. Nina i Ada pozostają przy swoich punktach. Mogą bronić się w pobliżu stanowiska. Napastnik, który utrzyma się 5 sekund przy namiocie, może zniszczyć jedną rację. W LAN obroną kieruje host, postacie pracowników pozostają lokalne.
 - **M** pokazuje trzy dodatkowe miejsca i drogi dojścia. W tartaku znajdziesz drewno i złom, w szklarni żywność i wodę, w radiostacji apteczkę i złom. Podejdź do skrzyni z żółtą pokrywą i naciśnij **E**. Zapasy odnawiają się po 180 sekundach. Na starych zapisach gra szuka wolnego terenu dla nowych punktów.
 - Test obrony i wypraw uruchom przez `godot --headless --script test_watch.gd`.
 
@@ -54,14 +54,15 @@ Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpoc
 - Otwórz M, kliknij LPM na lądzie i zamknij mapę. Strzałka pokazuje następny odcinek trasy. Odległość do celu jest podana w linii prostej. PPM na mapie usuwa cel. Trasa korzysta z siatki nawigacji, która omija ściany, zamknięte drzwi i wraki.
 - Esc podczas gry otwiera ustawienia czułości myszy, pola widzenia, kołysania kamery i cieni. Możesz też zapisać grę. W LAN menu nie zatrzymuje wspólnych przeciwników.
 
-## Obrona osady i wyprawy
+## Zdrowie i wyposażenie mieszkańców
 
-- **F4 → F6** uruchamia najazd w osadzie pokazowej i kończy osłonę. W zwykłej grze pierwszy najazd może nastąpić po 100 sekundach aktywnej gry z obozem bez osłony. Kolejne mają co najmniej 120 sekund odstępu.
-- Mieszkańcy osady przerywają pracę, gdy zombie podejdą na 11,5 m od namiotu. Do jednego celu rusza do dwóch obrońców. Po walce wracają do obowiązków. Nina i Ada pozostają przy swoich punktach. NPC nie odnoszą jeszcze ran. Napastnik, który utrzyma się 5 sekund przy namiocie, może zniszczyć jedną rację. W LAN obroną kieruje host, postacie pracowników pozostają lokalne.
-- **M** pokazuje trzy dodatkowe miejsca i drogi dojścia. W tartaku znajdziesz drewno i złom, w szklarni żywność i wodę, w radiostacji apteczkę i złom. Podejdź do skrzyni z żółtą pokrywą i naciśnij **E**. Zapasy odnawiają się po 180 sekundach. Na starych zapisach gra szuka wolnego terenu dla nowych punktów.
-- Test obrony i wypraw uruchom przez `godot --headless --script test_watch.gd`.
+- **E → 5** otwiera kartę mieszkańca. Przy Ninie i Adzie wybierz rozmowę kółkiem myszy. W pokazie **F4** dostajesz załadowany pistolet, amunicję, buty, kamizelkę, ostrze i leki. Wyposaż załogę przed najazdem **F6**.
+- **1** zużywa bandaż i odnawia 25 HP, **2** zużywa apteczkę i odnawia 70 HP. Po ugryzieniu masz 45 sekund aktywnej gry. Zakażenie oznacza pomarańczowa kropka na mapie. **3** i ponowne **3** potwierdzają amputację ręki. Potrzebujesz piły i jednej apteczki. Zabieg kosztuje do 10 HP i spowalnia ataki. Kolejne ugryzienie po amputacji zabija. Licznik zatrzymuje się w menu i po wyjściu z gry.
+- **4** przekazuje pistolet wraz z magazynkiem lub odbiera broń i naboje. **5** przekazuje do 8 nabojów z zapasu. Po wyczerpaniu amunicji NPC walczy wręcz. **6** przekazuje kamizelkę (12 zamiast 32 obrażeń od ugryzienia), **7** buty poprawiające szybkość, **8** ostrze zwiększające obrażenia do 2. Przedmioty muszą być w plecaku. Te same przyciski służą do odebrania sprzętu.
+- Śmierć jest trwała. Nie ma jeszcze rekrutacji zastępców. Przy ciele oznaczonym szarym punktem na mapie użyj **E**, żeby odzyskać sprzęt. Jeśli masz już pistolet, najpierw oddaj go innemu NPC. W LAN obrażenia od zombie dla mieszkańców oblicza host dla własnej osady. Ekwipunek mieszkańców jest lokalny.
+- Test mechanik uruchom przez `godot --headless --script test_survivors.gd`.
 
-## Pierwsze minuty
+## Start i leczenie gracza
 
 Nowy start daje 35 sekund osłony przed atakiem. Ścinanie drzew i puste zamachy zachowują osłonę. Strzał, trafienie przeciwnika, polowanie lub odepchnięcie kończą ją wcześniej. Pozostały czas osłony trafia do zapisu. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Nowa gra ma włączone cienie. Starszy zapis zachowuje poprzednie ustawienie.
 

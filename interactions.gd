@@ -42,7 +42,13 @@ func refresh():
 	if person!="":
 		var key={"shop":KEY_K,"doctor":KEY_N,"wood":KEY_F,"field":KEY_G,"pen":KEY_G,"smokehouse":KEY_G}.get(person,KEY_O)
 		var title={"shop":"Handel","doctor":"Leczenie","wood":"Zmień pracę"}.get(person,g.village.JOBS[person][2])
-		if person in ["shop","doctor"]:
+		if g.survivors.dead(person):
+			option(person,"Odzyskaj sprzęt • "+g.village.JOBS[person][0],g.talk.open.bind(person))
+			actions.push_front(actions.pop_back())
+		elif g.survivors.state(person).bite>0:
+			option(person,"Pomoc • "+g.village.JOBS[person][0],g.talk.open.bind(person))
+			actions.push_front(actions.pop_back())
+		elif person in ["shop","doctor"]:
 			option(person,g.village.JOBS[person][0]+" • "+title,g.command.bind(key))
 			option("talk"+person,"Rozmawiaj • "+g.village.JOBS[person][0],g.talk.open.bind(person))
 		else:
@@ -52,7 +58,7 @@ func refresh():
 	var site=g.district.site(g.hero.position)
 	if site>=0:
 		if g.clock>=g.district.ready_at[site]: option("loot","Przeszukaj • "+g.district.NAMES[site],g.command.bind(KEY_L))
-		if site==1 and person!="shop": option("shop","Sklep • handel",g.command.bind(KEY_K))
+		if site==1 and person!="shop" and not g.survivors.dead("shop"): option("shop","Sklep • handel",g.command.bind(KEY_K))
 	for n in g.cars.size():
 		if g.hero.position.distance_to(g.cars[n])<3 and g.clock>=g.refill[n]:
 			option("car","Przeszukaj wrak",g.command.bind(KEY_L))

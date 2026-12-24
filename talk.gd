@@ -18,11 +18,13 @@ const TASKS={
 
 func open(id):
 	who=id
+	g.survivors.panel=g.survivors.dead(id)
+	g.survivors.confirm=false
 	note=""
 	g.modal=KEY_T
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	var body=g.village.people[id].body
-	if body.position.distance_to(g.hero.position)>.05: body.look_at(g.hero.position)
+	if not g.survivors.dead(id) and body.position.distance_to(g.hero.position)>.05: body.look_at(g.hero.position)
 	g.council.sync()
 
 func close():
@@ -32,12 +34,23 @@ func close():
 	g.held=true
 
 func choose(key):
+	if g.survivors.panel and key==KEY_ESCAPE and not g.survivors.dead(who):
+		g.survivors.panel=false
+		note=""
+		return
 	if key in [KEY_ESCAPE,KEY_E]:
 		close()
 		return
-	if key not in [KEY_1,KEY_2,KEY_3,KEY_4]: return
 	if g.dead or g.village.people[who].body.position.distance_to(g.hero.position)>3:
 		close()
+		return
+	if g.survivors.panel:
+		note=g.survivors.action(who,key)
+		return
+	if key==KEY_5:
+		g.survivors.panel=true
+		g.survivors.confirm=false
+		note=""
 		return
 	var t=TASKS[who]
 	if key==KEY_4 and who not in ["shop","doctor"]:
@@ -74,6 +87,9 @@ func choose(key):
 			g.notify("Zaznaczono stanowisko na mapie • M")
 
 func draw(ui):
+	if g.survivors.panel:
+		g.survivors.draw(ui,who,note)
+		return
 	var row=g.village.JOBS[who]
 	var t=TASKS[who]
 	var state=int(quests.get(who,0))
@@ -93,10 +109,18 @@ func draw(ui):
 	ui.btn(330,446,300,"Mapa" if trade else "Zaznacz stanowisko",KEY_3)
 	if trade: ui.btn(644,446,300,"Do zobaczenia",KEY_ESCAPE)
 	else: ui.btn(644,446,300,"Wróć na stanowisko" if g.village.follower==who else "Chodź za mną",KEY_4)
+	ui.btn(634,182,190,"Zdrowie i sprzęt",KEY_5,true)
 	ui.btn(833,182,122,"Wyjdź",KEY_ESCAPE)
 	ui.txt(330,530,note,ui.GOLD)
 
 func tracker(ui):
+	var y=140
+	for id in g.survivors.data:
+		var s=g.survivors.data[id]
+		if s.bite<=0: continue
+		ui.draw_rect(Rect2(946,y,310,30),Color("702d27ed"))
+		ui.readout(Vector2(946,y+20),"%s • zakażenie %d s • E → 5"%[g.village.JOBS[id][0],ceili(s.bite)],310,Color.WHITE,15)
+		y+=32
 	for id in quests:
 		if quests[id]!=1: continue
 		var t=TASKS[id]

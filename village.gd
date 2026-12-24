@@ -94,6 +94,7 @@ func create(id,p,existing=null):
 	label.visibility_range_end=12
 	label.text=row[0]+"  /  "+row[2]
 	people[id]={"body":body,"label":label,"tool":tool,"box":load_node,"phase":float(people.size()),"state":"","home":p,"worked":0.0,"stuck":0.0,"delivered":0,"row":-1}
+	g.survivors.equip_model(id)
 	return body
 
 func camp():
@@ -161,7 +162,7 @@ func move(id,goal,dt,activity,working=false,carrying=false,face=null):
 	var body=npc.body
 	var before=body.position
 	if before.distance_to(goal)>.08:
-		g.walk(body,g.district.steer(body,goal),dt*2.35)
+		g.walk(body,g.district.steer(body,goal),dt*(3.12 if g.survivors.state(id).boots else 2.35))
 	var walking=before.distance_squared_to(body.position)>.000001
 	if not walking and face!=null and body.position.distance_to(face)>.05: body.look_at(face)
 	npc.phase+=dt*(10 if walking else (6 if working else 2))
@@ -230,6 +231,7 @@ func lumber(dt):
 func tick(dt):
 	time+=dt
 	for id in ["shop","doctor"]:
+		if g.survivors.dead(id) or g.watch.guards.has(id): continue
 		var home=people[id].home
 		move(id,home+Vector3.RIGHT*(.58*sin(time*.78)),dt,"K • Handel" if id=="shop" else "N • Leczenie",false,false,home+Vector3.BACK*3)
 	if not g.base: return
@@ -239,7 +241,7 @@ func tick(dt):
 		var goal=g.hero.position
 		if pos.distance_to(goal)<1.42 and g.clear_path(pos,goal): goal=pos
 		move(follower,goal,dt,"Idę z tobą",false,g.cargo if follower=="wood" else person.box.visible,g.hero.position)
-	if follower!="wood" and not g.watch.guards.has("wood"): lumber(dt)
+	if not g.survivors.dead("wood") and follower!="wood" and not g.watch.guards.has("wood"): lumber(dt)
 	var e=g.economy.data
 	var d=g.settlement.data
 	for n in stacks.size(): stacks[n].visible=g.stash>n
@@ -251,7 +253,7 @@ func tick(dt):
 		var site=g.buildings[id] if g.buildings.has(id) else plots[id]
 		var point=site.to_global(Vector3(0,0,1.84))
 		if not people.has(id): create(id,point if id=="depot" else g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48)))
-		if follower==id or g.watch.guards.has(id):
+		if g.survivors.dead(id) or follower==id or g.watch.guards.has(id):
 			if site.has_node("Smoke"): site.get_node("Smoke").hide()
 			continue
 		var npc=people[id]

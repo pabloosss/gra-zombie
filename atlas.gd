@@ -55,8 +55,10 @@ func _draw():
 		var a=point(world.village.plots.depot.position)
 		var b=point(world.village.market)
 		draw_dashed_line(a,b,Color("ffe5a7"),2,6)
-	for npc in world.village.people.values():
-		draw_circle(point(npc.body.position),4,Color("83f7e5"))
+	for id in world.village.people:
+		var npc=world.village.people[id]
+		var s=world.survivors.state(id)
+		draw_circle(point(npc.body.position),5,Color("aaaaaa" if s.hp<=0 else ("ff8822" if s.bite>0 else "83f7e5")))
 	if world.net.opened:
 		draw_circle(point(world.net.camp_pos),16,Color("a9c5ff"),false,3)
 		draw_string(ThemeDB.fallback_font,point(world.net.camp_pos)+Vector2(17,5),"LAN",HORIZONTAL_ALIGNMENT_LEFT,-1,16)

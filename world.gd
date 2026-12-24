@@ -23,6 +23,7 @@ var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
 var talk=preload("res://talk.gd").new()
 var frontier=preload("res://frontier.gd").new()
+var survivors=preload("res://survivors.gd").new()
 var watch=preload("res://watch.gd").new()
 var council=preload("res://council.gd").new()
 var info=Label.new()
@@ -99,6 +100,7 @@ var debug=false
 var perf=Label.new()
 
 func _ready():
+	survivors.g=self
 	interact.g=self
 	encounters.g=self
 	farm.g=self
@@ -250,7 +252,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -324,6 +326,10 @@ func restore():
 			if pt.size()>3:
 				walls.back().set_meta("strength",int(pt[3]))
 				walls.back().scale.y=.68+.04*pt[3]
+		survivors.data=record.get("residents",{})
+		for id in survivors.data:
+			if survivors.dead(id): survivors.stop(id)
+		for id in village.people: survivors.equip_model(id)
 		var elapsed=maxf(0,Time.get_unix_time_from_system()-record.time)
 		if not dead:
 			family.tick(elapsed)
@@ -351,10 +357,10 @@ func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and hero: save_game()
 
 func can_trade():
-	return near_base() or district.site(hero.position)==1 or hero.position.distance_to(village.market)<3
+	return near_base() or (not survivors.dead("shop") and (district.site(hero.position)==1 or hero.position.distance_to(village.market)<3))
 
 func near_doctor():
-	return near_base() or hero.position.distance_to(village.people.doctor.body.position)<3
+	return not survivors.dead("doctor") and (near_base() or hero.position.distance_to(village.people.doctor.body.position)<3)
 
 func near_storage():
 	return near_base() or builder.home.nearest("chest")!=null
@@ -410,6 +416,14 @@ func refresh_buildings():
 func command(key):
 	if modal==KEY_T:
 		talk.choose(key)
+		return
+	var job_id=""
+	if key==KEY_F and modal in [0,KEY_G]: job_id="wood"
+	if modal==KEY_G: job_id={KEY_5:"smokehouse",KEY_7:"field",KEY_9:"pen"}.get(key,job_id)
+	if modal==KEY_X and key==KEY_7: job_id="field"
+	if modal==KEY_O: job_id={KEY_4:"mine",KEY_5:"forge",KEY_8:"depot",KEY_C:"cans"}.get(key,"")
+	if survivors.dead(job_id):
+		notify(village.JOBS[job_id][0]+" • Nie żyje")
 		return
 	if key==KEY_F6 and showcase and not modal and not dead:
 		watch.raid()
@@ -637,8 +651,10 @@ func walk(actor:Node3D,target:Vector3,step:float):
 
 func work(dt):
 	forest.tick(dt)
+	survivors.tick(dt)
 	watch.tick(dt)
 	village.tick(dt)
+	survivors.labels()
 	farm.refresh(dt)
 
 func heal_successor():
@@ -945,7 +961,7 @@ func update_view():
 		grip.position.z-=push*.38
 		hero.get_node("Right").rotation.x=1.62*push
 	for z in enemies:
-		var reach=z.get_meta("windup",0.0)/encounters.WINDUP
+		var reach=maxf(z.get_meta("maul",0.0)/.63,z.get_meta("windup",0.0)/encounters.WINDUP)
 		if z.get_meta("siege",false): reach=z.get_meta("bash",0.0)/1.2
 		z.rotation.x=minf(.42,float(z.get_meta("stun",0.0))*.8)-reach*.38
 		z.get_node("Left").rotation.x=1.28+reach*.67
@@ -979,8 +995,8 @@ func update_view():
 	var task="Sosna z lewej   •   LPM  Ścinaj   •   E  Zbierz   •   B  Obóz (6)" if wood<6 else "B   Zbuduj obóz   /   6 drewna"
 	if base:
 		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]
-	if hero.position.distance_to(village.market)<3: task="Nina  •  K  Kup lub sprzedaj"
-	if hero.position.distance_to(village.people.doctor.body.position)<3: task="Ada  •  N  Leczenie i protezy"
+	if not survivors.dead("shop") and hero.position.distance_to(village.market)<3: task="Nina  •  K  Kup lub sprzedaj"
+	if not survivors.dead("doctor") and hero.position.distance_to(village.people.doctor.body.position)<3: task="Ada  •  N  Leczenie i protezy"
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if not firing and forest.aimed()>=0: task="Sosna   •   Przytrzymaj LPM, aby ściąć"
 	if not modal and not dead and builder.kind=="":

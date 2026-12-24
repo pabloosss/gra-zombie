@@ -54,7 +54,13 @@ static func populate(g):
 	g.pitch=-.22
 	g.view=1
 	g.inv.bag.saw=1
-	g.inv.bag.kit=1
+	g.inv.bag.kit=2
+	g.inv.bag.vest=1
+	g.inv.bag.blade=1
+	g.inv.bag.boots=1
+	g.sidearm=true
+	g.magazine=8
+	g.reserve=12
 	g.inv.bag.scrap=3
 	g.family.act(KEY_1)
 	g.family.act(KEY_2)

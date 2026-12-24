@@ -35,15 +35,17 @@ func target(z,normal):
 	return normal if z.position.distance_to(normal)<dist else best
 
 func tick(dt):
-	if not g.base or g.net.is_guest() or g.safe>0:
+	if g.net.is_guest() or g.safe>0:
 		guards.clear()
 		alert=false
 		return
-	countdown-=dt
-	if countdown<=0 and not g.showcase and not alert: raid()
+	if g.base:
+		countdown-=dt
+		if countdown<=0 and not g.showcase and not alert: raid()
 	var v=g.village
 	var dangers=[]
 	for z in g.enemies:
+		if not g.base: continue
 		if z.position.distance_to(g.base.position)<11.5: dangers.append(z)
 		if z.get_meta("raider",false) and z.position.distance_to(g.base.position)<1.4 and g.clear_path(z.position,g.base.position) and not g.encounters.between(z.position,g.base.position):
 			var raid_time=z.get_meta("raid_time",0.0)+dt
@@ -58,13 +60,16 @@ func tick(dt):
 	guards.clear()
 	var assigned={}
 	for id in v.people:
-		if id in ["doctor","shop"] or not alert: continue
+		if g.survivors.dead(id): continue
 		var npc=v.people[id]
 		var at=npc.body.position
 		var best=null
 		var score=18.0
-		for z in dangers:
+		for z in g.enemies:
 			var dist=at.distance_to(z.position)
+			if id in ["doctor","shop"] or z not in dangers:
+				var gear=g.survivors.state(id)
+				if dist>(6.0 if gear.gun and gear.ammo>0 else 1.8) or not g.clear_path(at,z.position): continue
 			if assigned.get(z,0)>=2 or dist>=score: continue
 			if g.encounters.between(at,z.position): continue
 			best=z
@@ -72,7 +77,9 @@ func tick(dt):
 		if not best: continue
 		assigned[best]=assigned.get(best,0)+1
 		guards[id]=true
-		var close=score<1.85 and g.clear_path(at,best.position)
+		var s=g.survivors.state(id)
+		var ranged=s.gun and s.ammo>0
+		var close=score<(10.0 if ranged else 1.85) and g.clear_path(at,best.position)
 		var aim=best.position
 		if not close:
 			v.move(id,aim,dt,"Do obrony")
@@ -80,13 +87,17 @@ func tick(dt):
 			npc.beat=0.0
 			continue
 		var old=npc.get("beat",0.0)
-		npc.beat=fmod(old+dt,1.22)
+		npc.beat=fmod(old+dt,1.85 if s.lost else 1.22)
 		v.move(id,at,dt,"Broni obozu",false,false,aim)
-		npc.tool.show()
-		npc.body.get_node("Right").rotation.x=1.1+1.15*cos(PI*minf(1,npc.beat/.42))
+		npc.tool.visible=not ranged and not s.blade
+		npc.pistol.visible=ranged
+		npc.edge.visible=not ranged and s.blade
+		npc.pistol.get_node("Flash").visible=ranged and npc.beat>=.34 and npc.beat<.42
+		npc.body.get_node("Right").rotation.x=1.42 if ranged else 1.1+1.15*cos(PI*minf(1,npc.beat/.42))
 		if old<.34 and npc.beat>=.34:
-			g.net._apply_hit(best,1,at)
-			if at.distance_to(g.hero.position)<10: g.impact.sound(1)
+			if ranged: s.ammo-=1
+			g.net._apply_hit(best,2 if ranged or s.blade else 1,at)
+			if at.distance_to(g.hero.position)<10: g.impact.sound(3 if ranged else 1)
 			if not g.enemies.has(best):
 				dangers.erase(best)
 				kills+=1
