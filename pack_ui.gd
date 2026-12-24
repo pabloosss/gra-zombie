@@ -203,7 +203,7 @@ func statistics():
 	var speed=g.family.speed_bonus()*(.52 if g.leg_lost and not g.prosthesis else 1.0)
 	var rows=[
 		["Siekiera","%d obrażeń / %.2f s"%[2 if inv.equipped.has("blade") else 1,.48 if arm else .85]],
-		["Pistolet","%d + %d nabojów"%[g.magazine,g.reserve] if g.sidearm else "brak"],
+		[g.arsenal.NAMES[g.arsenal.index()] if g.sidearm else "Pistolet","%d + %d nabojów"%[g.magazine,g.reserve] if g.sidearm else "brak"],
 		["Ruch / sprint","%.1f / %.1f m/s"%[5*speed,7.5*speed]],
 		["Koszt sprintu","%d pkt/s"%(12 if inv.equipped.has("boots") else 20)],
 		["Ugryzienie","−%d HP"%(3 if inv.equipped.has("vest") else 15)],
@@ -292,7 +292,7 @@ func _draw():
 			if item not in ["wood","cloth","scrap"]:
 				button(746,315,200,("Zdejmij" if inv.equipped.has(item) else "Załóż") if item in inv.GEAR else "Użyj",action.bind("use",item),true)
 			if inv.count(item)>0: button(987,315,195,"Upuść 1 szt.",action.bind("discard",item))
-			line(746,383,"Broń • siekiera"+("   /   Pistolet %d + %d"%[game.magazine,game.reserve] if game.sidearm else ""),MINT,16)
+			line(746,383,"Broń • siekiera"+("   /   %s %d + %d   •   5 zmiana"%[game.arsenal.NAMES[game.arsenal.index()],game.magazine,game.reserve] if game.sidearm else ""),MINT,16)
 			button(746,430,210,"Zdrowie i rany",page.bind(5))
 			button(978,430,210,"Statystyki",page.bind(6))
 			line(746,506,"SKRÓTY    /    PRZECIĄGNIJ PRZEDMIOT NA POLE",MUTED,14)
@@ -356,23 +356,23 @@ func catalogue():
 		draw_line(Vector2(55+32*i,152),Vector2(55+32*i,474),CARD)
 	for i in 11:
 		draw_line(Vector2(55,153+32*i),Vector2(511,153+32*i),CARD)
-	var ids=["floor","camp","wall","panel","window","door","roof","chest","bed","field","pen","smokehouse","well","lamp","remove"]
+	var ids=["floor","camp","wall","panel","window","door","roof","chest","bed","field","pen","smokehouse","well","lamp","remove","cabin","storehouse","shelter"]
 	for i in ids.size():
 		var id=ids[i]
 		var row=b.LIST[id]
 		var x=550+(i%3)*229
-		var y=163+floori(i/3.0)*90
-		var rect=Rect2(x,y,217,79)
+		var y=164+floori(i/3.0)*76
+		var rect=Rect2(x,y,217,74)
 		if rect.has_point(get_local_mouse_position()): plan=id
 		var built=game.base!=null if id=="camp" else game.buildings.has(id)
 		var enough=b.available()>=row[1]
 		var locked=not game.base and id!="camp"
 		var color=MUTED if built or locked else (MINT if enough else GOLD)
-		tile(x,y,217,79,choose_building.bind(id),plan==id)
+		tile(x,y,217,74,choose_building.bind(id),plan==id)
 		draw_rect(Rect2(x,y+15,4,48),color)
 		line(x+16,y+31,row[0],TEXT,19)
 		var cost="Zbudowano" if built else ("Wymaga obozu" if locked else ("Zwrot do schowka" if id=="remove" else "%d drewna"%row[1]))
-		line(x+16,y+60,cost,color,15)
+		line(x+16,y+55,cost,color,15)
 	plans.show_part(plan)
 	draw_texture_rect(plans.get_texture(),Rect2(78,154,410,318),false)
 	line(59,522,b.LIST[plan][0],GOLD,25)

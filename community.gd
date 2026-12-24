@@ -63,11 +63,11 @@ func friend_name(id):
 	return who+("  %d/10"%best if best else "")
 
 func busy(id):
-	return not data.plan.is_empty() and id in data.plan.team
+	return g.orders.assigned(id) or (not data.plan.is_empty() and id in data.plan.team)
 
 func eligible(id):
 	if not g.village.people.has(id) or g.survivors.dead(id) or g.recruit.visitor(id): return false
-	if g.village.follower==id or g.survivors.state(id).bite>0: return false
+	if g.orders.assigned(id) or g.village.follower==id or g.survivors.state(id).bite>0: return false
 	if id=="wood" and g.cargo: return false
 	if id=="depot" and g.settlement.data.eta>0: return false
 	return busy(id) or not g.village.people[id].box.visible
@@ -100,7 +100,7 @@ func valid(kind,pos):
 	if absf(pos.z+6)<2.1: return false
 	for side in [-1,1]:
 		var goal=pos+Vector3.RIGHT*1.35*side
-		if g.district.blocked(goal) or maxf(absf(goal.x),absf(goal.z))>23.9: return false
+		if g.district.blocked(goal) or maxf(absf(goal.x),absf(goal.z))>49.9: return false
 	return true
 
 func site(kind):
@@ -156,7 +156,7 @@ func start():
 				kind=item
 				p=target
 				break
-	if kind=="" and (g.district.blocked(p) or maxf(absf(p.x),absf(p.z))>22): p=g.base.position
+	if kind=="" and (g.district.blocked(p) or maxf(absf(p.x),absf(p.z))>48): p=g.base.position
 	data.plan={"team":team,"kind":kind,"x":p.x,"z":p.z,"phase":0,"work":0.0,"age":0.0}
 
 func clear_plan():
@@ -232,7 +232,7 @@ func tick(dt):
 	var building=plan.kind!=""
 	var meeting=plan.phase==0
 	var center=g.base.to_global(Vector3(0,0,2.9)) if building and meeting else p
-	if maxf(absf(center.x),absf(center.z))>22 or g.district.blocked(center): center=g.base.position
+	if maxf(absf(center.x),absf(center.z))>48 or g.district.blocked(center): center=g.base.position
 	if building and not meeting and not is_instance_valid(preview):
 		preview=A.joint(g,p,"Construction")
 		for dx in [-.64,.64]:
@@ -284,6 +284,12 @@ func mourn(id):
 			report(title(other)+" opłakuje śmierć • "+title(id))
 
 func command(key):
+	if g.orders.opened:
+		g.orders.input(key)
+		return
+	if key==KEY_3:
+		g.orders.opened=true
+		return
 	if key in [KEY_ESCAPE,KEY_S]:
 		g.modal=KEY_Y
 	elif key==KEY_2:
@@ -296,13 +302,17 @@ func command(key):
 		page=clampi(page+(1 if key==KEY_RIGHT else -1),0,maxi(0,ceili(members().size()/8.0)-1))
 
 func draw(ui):
+	if g.orders.opened:
+		g.orders.draw(ui)
+		return
 	var ids=members()
 	page=mini(page,maxi(0,ceili(ids.size()/8.0)-1))
 	ui.draw_rect(Rect2(54,44,1172,632),ui.BASE)
 	ui.txt(90,98,"Życie osady",ui.PAPER,27)
+	ui.btn(543,68,166,"Rozkazy",KEY_3)
 	ui.btn(720,68,295,"Budowa NPC • "+("włączona" if data.auto else "wyłączona"),KEY_1,data.auto)
 	ui.btn(1030,68,155,"Obóz",KEY_ESCAPE)
-	ui.btn(360,68,335,"2  Finanse" if families else "2  Rodziny i nastawienie",KEY_2)
+	ui.btn(293,68,238,"Finanse" if families else "Rodziny i relacje",KEY_2)
 	if families: ui.txt(104,140,"MIESZKANIEC                 DOM I RODZINA                             NASTAWIENIE DO GRACZA",ui.SUB,13)
 	else:
 		for col in [[104,"MIESZKANIEC"],[245,"PORTFEL"],[332,"ZAROBKI"],[417,"ZAKUPY"],[499,"NASTRÓJ"],[597,"BLISKA OSOBA"]]: ui.txt(col[0],140,col[1],ui.SUB,13)

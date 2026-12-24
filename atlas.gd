@@ -1,23 +1,23 @@
 extends Control
 var world
 func point(v:Vector3):
-	return Vector2(260+v.x*9,260+v.z*9)
+	return Vector2(260+v.x*4.5,260+v.z*4.5)
 
 func _draw():
 	if not world: return
 	draw_rect(Rect2(0,0,520,520),Color("24535d"))
 	draw_rect(Rect2(26,26,468,468),Color("657851"))
-	draw_rect(Rect2(26,26,468,162),Color("796853"))
-	draw_rect(Rect2(26,26,468,468),Color("447a7988"),false,62)
-	draw_rect(Rect2(26,26,468,162),Color("796853"))
-	draw_rect(Rect2(26,193,468,27),Color("454b48"))
+	draw_rect(Rect2(26,26,468,198),Color("796853"))
+	draw_rect(Rect2(26,26,468,468),Color("447a7988"),false,31)
+	draw_rect(Rect2(26,26,468,198),Color("796853"))
+	draw_rect(Rect2(26,226,468,14),Color("454b48"))
 	for path in world.frontier.paths:
 		var pts=PackedVector2Array()
 		for p in path: pts.append(point(Vector3(p.x,0,p.y)))
 		if pts.size()>1: draw_polyline(pts,Color("d4ae71"),5)
 	for t in world.trees:
 		if not t.visible: continue
-		draw_circle(point(t.position),7,Color("284739"))
+		draw_circle(point(t.position),3,Color("284739"))
 	for animal in world.wildlife.herd:
 		if animal.body.visible:
 			var p=point(animal.body.position)
@@ -38,14 +38,17 @@ func _draw():
 	draw_circle(point(world.hero.position),6,Color("ffdc6b"))
 	for i in world.district.HOUSES.size():
 		var p=point(world.district.HOUSES[i])
-		draw_rect(Rect2(p-Vector2(27,18),Vector2(54,36)),Color("273841"))
-		draw_string(ThemeDB.fallback_font,p+Vector2(-20,5),["MED","SKL","POL"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color(world.district.COLORS[i]))
+		draw_rect(Rect2(p-Vector2(14,9),Vector2(28,18)),Color("273841"))
+		if i>=3:
+			draw_rect(Rect2(p-Vector2(9,4),Vector2(18,8)),Color("d9b677" if i%2 else "8ab8b3") if world.district.ready_at[i]<=world.clock else Color("51605e"))
+			continue
+		draw_string(ThemeDB.fallback_font,p+Vector2(-14,4),["MED","SKL","POL"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(world.district.COLORS[i]))
 	for p in world.forest.piles:
 		if world.forest.changes[str(p)].logs>0:
 			draw_circle(point(world.trees[p].position),5,Color("f7bb73"))
 	for unit in world.builder.home.units:
 		var id=unit.get_meta("part")
-		if id=="floor": draw_rect(Rect2(point(unit.position)-Vector2(13,13),Vector2(26,26)),Color("ac7858"))
+		if id=="floor": draw_rect(Rect2(point(unit.position)-Vector2(7,7),Vector2(14,14)),Color("ac7858"))
 		if id=="well": draw_circle(point(unit.position),6,Color("6cc6ee"))
 	for site in world.buildings.values():
 		draw_rect(Rect2(point(site.position)-Vector2(7,7),Vector2(14,14)),Color("d4d883"))
@@ -79,7 +82,7 @@ func _draw():
 		draw_string(ThemeDB.fallback_font,Vector2(556,37+34*i),names[i],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color(colors[i]))
 	draw_string(ThemeDB.fallback_font,Vector2(538,503),"+   Ocalały do rekrutacji",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ffdb68"))
 	for i in 3:
-		draw_string(ThemeDB.fallback_font,Vector2(537,394+i*38),["Północ     +1 rudy","Dolina      +1 zboża","Brzeg       młyn wodny"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("d4e4dc"))
+		draw_string(ThemeDB.fallback_font,Vector2(537,394+i*38),["Północ     +1 rudy","Dolina      +1 zboża","Brzeg       huta bez opału"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("d4e4dc"))
 
 var marker=null
 var route=PackedVector2Array()
@@ -98,8 +101,8 @@ func _gui_input(event):
 		if event.button_index==MOUSE_BUTTON_RIGHT:
 			set_pin(null)
 		elif event.button_index==MOUSE_BUTTON_LEFT and Rect2(26,26,468,468).has_point(event.position):
-			var p=(event.position-Vector2(260,260))/9.0
-			set_pin(Vector3(clampf(p.x,-24,24),0,clampf(p.y,-24,24)))
+			var p=(event.position-Vector2(260,260))/4.5
+			set_pin(Vector3(clampf(p.x,-50,50),0,clampf(p.y,-50,50)))
 		else: return
 		accept_event()
 		world.save_game()

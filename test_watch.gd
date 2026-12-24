@@ -4,7 +4,7 @@ func go():
 	set_meta("village_demo",true)
 	var g=load("res://world.tscn").instantiate()
 	root.add_child(g)
-	assert(g.frontier.sites.size()==3)
+	assert(g.frontier.sites.size()==7)
 	for i in 3:
 		g.hero.position=g.frontier.sites[str(i)]+Vector3.BACK*1.8
 		g.inv.bag.clear()
@@ -34,5 +34,5 @@ func go():
 	g.watch.tick(.05)
 	assert(g.economy.data.food==food-1)
 	g.free()
-	print("PASS three outposts, automatic defense, return to work")
+	print("PASS seven outposts, automatic defense, return to work")
 	quit()

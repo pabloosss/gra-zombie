@@ -1,4 +1,25 @@
-# Dorzecze · prototyp 0.20
+# Dorzecze · prototyp 0.21
+
+### Nowe dzielnice i budowanie
+
+M otwiera mapę. W czterech dzielnicach znajdziesz 8 domów i 8 budynków gospodarczych i usługowych. Wejdź od południa i użyj E lub L. Złoty prostokąt oznacza dom, turkusowy oznacza inny budynek, szary oznacza przeszukany. Na obrzeżach są też Arsenał, Strażnica, Kopalnia i Przystań.
+
+W menu B ostatni rząd zawiera gotowe budynki. Dom z łóżkiem i magazyn ze schowkiem kosztują po 18 drewna. Wiata kosztuje 12 drewna. R obraca, LPM stawia, PPM anuluje. Po ustawieniu można rozbierać poszczególne moduły.
+
+### Broń
+
+F4 pozwala sprawdzić wszystkie modele w osadzie pokazowej. Użyj 5 do zmiany modelu, Z do przełączania między bronią palną i walką wręcz, R do przeładowania. Każdy model zachowuje osobny magazynek. Zapas amunicji jest wspólny.
+
+| Model | Gdzie szukać | Pojemność | Zasięg | Cechy |
+|---|---|---:|---:|---|
+| P8 | Posterunek POL | 8 | 32 m | Uniwersalny |
+| Ryś 15 | Arsenał na północnym zachodzie | 15 | 23 m | Szybki ogień |
+| Kruk 6 | Strażnica na północnym wschodzie | 6 | 32 m | Trafia drugiego zombie do 4 m za pierwszym na linii strzału |
+
+### Rozkazy
+
+Postaw znacznik na mapie M, zamknij ją i przy obozie wybierz Y → S → 3. Wybierz mieszkańca z listy. W wysyła go na wartę, P uruchamia patrol między obozem a wybranym punktem. NPC pamięta cel po usunięciu znacznika. O daje 30 sekund odpoczynku i poprawia nastrój. Z przywraca pracę, C odwołuje rozkazy całej osady. F zmienia zasady walki między obroną osady, samoobroną i oszczędzaniem amunicji. Rozkazy wstrzymują zwykłą pracę. Podczas ataku obrona ma pierwszeństwo.
+
 
 ### Rodziny i firmy
 
@@ -9,7 +30,7 @@ Po dwóch udanych spotkaniach wolni mieszkańcy z nastrojem od 45% mogą stworzy
 Rany i nierówne zarobki obniżają nastrój. Spór osłabia więzi. Przy nastroju poniżej 25% i zaufaniu poniżej 40% pojawia się ostrzeżenie. Trzy kolejne takie oceny pozwalają NPC odejść po zakończeniu bieżącego zadania. E → 7 przekazuje 3 kapsle i poprawia nastrój oraz zaufanie. Symulacja działa w aktywnej osadzie poza alarmem.
 
 
-Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
+Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 104 × 104 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
 **F4 otwiera osadę pokazową** z dziesięcioma mieszkańcami i trzema ocalałymi na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Przy ognisku naciśnij E. Po lewej stronie namiotu jest pole. Maja pracuje tam od początku. Wciśnij X przy polu i 7, żeby przejąć uprawę. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
 
@@ -114,7 +135,7 @@ Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpoc
 
 Nowy start daje 35 sekund osłony przed atakiem. Ścinanie drzew i puste zamachy zachowują osłonę. Strzał, trafienie przeciwnika, polowanie lub odepchnięcie kończą ją wcześniej. Pozostały czas osłony trafia do zapisu. Podczas gry solo otwarte panele zatrzymują symulację. Zamknij je przez Esc. Jeśli widzisz ekran śmierci, naciśnij R. F2 pokazuje FPS, liczbę obiektów oraz czas do autozapisu. F3 przełącza cienie. Nowa gra ma włączone cienie. Starszy zapis zachowuje poprzednie ustawienie.
 
-Na północy mapy są trzy otwarte budynki. Wejdź od południa i naciśnij L. MED daje leki, SKL prowiant, a POL pistolet i 12 nabojów. Po 180 s można wrócić po zapasy. Z zmienia broń, R ładuje magazynek (8), LPM strzela w kierunku celownika. Strzały przyciągają dalsze zombie w świecie gospodarza. Pistolet i amunicja są osobnym wyposażeniem postaci i przepadają przy śmierci.
+Na północ od centrum znajdują się trzy budynki usługowe. Wejdź od południa i naciśnij L. MED daje leki, SKL prowiant, a POL pistolet i 12 nabojów. Po 180 s można wrócić po zapasy. Z zmienia broń, R ładuje magazynek (8), LPM strzela w kierunku celownika. Strzały przyciągają dalsze zombie w świecie gospodarza. Pistolet i amunicja są osobnym wyposażeniem postaci i przepadają przy śmierci.
 
 Piłę znajdziesz w ambulatorium (L), kupisz za 8 kapsli (K) lub wykonasz z 1 drewna i 2 złomu. Jest wielorazowa. N otwiera kartę zdrowia. Czas na decyzję jest wstrzymany w panelu. Zakażenie kończyny w grze można zatrzymać kosztem jej utraty. Każda amputacja wymaga piły. Sama piła oznacza 4 s animacji, utratę 35 HP i krwawienie. Medyk przy obozie pobiera 8 kapsli (2 s). Poza obozem można zużyć apteczkę (4 s) lub bandaż (4 s, krwawienie po zabiegu). Wymagany jest zapas czasu na cały zabieg. Esc przerywa go bez pobrania kosztu. Zombie nadal się zbliżają. Utrata kończyny jest trwała dla tej postaci.
 

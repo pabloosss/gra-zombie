@@ -104,7 +104,7 @@ func use(g,id):
 			g.hp=minf(100,g.hp+(70 if id=="kit" else 25))
 			bleeding=false
 		"filter":
-			if maxf(absf(g.hero.position.x),absf(g.hero.position.z))<23: return "Podejdź do brzegu na skraju mapy"
+			if maxf(absf(g.hero.position.x),absf(g.hero.position.z))<49: return "Podejdź do brzegu na skraju mapy"
 			if mass(bag)+750>capacity(): return "Za ciężko"
 			bag.water=count("water")+2
 		_: return "Materiał do wytwarzania"
@@ -181,7 +181,7 @@ func drop(g,id,all):
 	if count(id)<1: return "Brak przedmiotu"
 	var n=count(id) if all else 1
 	var p=g.hero.position-g.hero.basis.z*.95
-	if not g.clear_path(g.hero.position,p) or maxf(absf(p.x),absf(p.z))>24: p=g.hero.position
+	if not g.clear_path(g.hero.position,p) or maxf(absf(p.x),absf(p.z))>50: p=g.hero.position
 	var merged=false
 	for i in drops.size():
 		if drops[i][0]==id and models[i].position.distance_to(p)<.7:

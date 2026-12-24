@@ -181,7 +181,7 @@ func _apply_hit(z: Node3D, damage: int, origin: Vector3) -> void:
 	for i in (10 if damage==0 else 3):
 		var next=z.position+axis*(.24 if damage==0 else .3)
 		if _world.has_method("clear_path") and (not _world.clear_path(z.position,next) or _world.district.blocked(next) or _world.encounters.between(z.position,next)): break
-		z.position=next.clamp(Vector3(-24,0,-24),Vector3(24,0,24))
+		z.position=next.clamp(Vector3(-50,0,-50),Vector3(50,0,50))
 	if z.get_meta("hp") <= 0:
 		_world.enemies.erase(z)
 		if _world.has_method("clear_path"):

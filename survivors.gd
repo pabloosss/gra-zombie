@@ -35,6 +35,7 @@ func equip_model(id):
 		n.edge.hide()
 		for leg in ["LegL","LegR"]:
 			A.block(b.get_node(leg),Vector3(0,-.71,-.045),Vector3(.255,.285,.4),"95582c").name="Shoe"
+	g.arsenal.style(n.pistol,int(s.get("model",0)))
 	b.get_node("Vest").visible=s.vest
 	b.get_node("Left").visible=not s.lost
 	for leg in ["LegL","LegR"]: b.get_node(leg+"/Shoe").visible=s.boots
@@ -161,12 +162,14 @@ func action(id,key):
 	elif key==KEY_4:
 		if s.gun:
 			if g.sidearm: return "Masz już pistolet. Najpierw przekaż go komuś innemu."
-			g.sidearm=true
+			if g.arsenal.data.spare.has(str(int(s.get("model",0)))): return "Masz już ten model w plecaku."
+			g.arsenal.acquire(int(s.get("model",0)))
 			g.reserve+=int(s.ammo)
 			s.ammo=0
 			s.gun=false
 		else:
 			if corpse or not g.sidearm: return "Brak pistoletu do przekazania."
+			s.model=g.arsenal.index()
 			s.gun=true
 			s.ammo=g.magazine
 			g.magazine=0

@@ -6,10 +6,10 @@ var home=H.new()
 var reach=5.5
 var target=null
 var confirm=null
-const LIST={"camp":["Obóz",6,2.7],"wall":["Palisada",3,1.1],"field":["Pole",3,1.5],"pen":["Kurnik",4,1.5],"smokehouse":["Wędzarnia",6,1.2],
+const LIST={"cabin":["Dom z łóżkiem",18,1.5],"storehouse":["Magazyn",18,1.5],"shelter":["Wiata",12,1.5],"camp":["Obóz",6,2.7],"wall":["Palisada",3,1.1],"field":["Pole",3,1.5],"pen":["Kurnik",4,1.5],"smokehouse":["Wędzarnia",6,1.2],
 	"floor":["Podłoga",3,1.5],"panel":["Ściana",2,1.5],"window":["Okno",2,1.5],"door":["Drzwi",3,1.5],"roof":["Dach",3,1.5],
 	"chest":["Skrzynia",3,.75],"well":["Studnia",5,1],"lamp":["Latarnia",2,.36],"bed":["Łóżko",3,1.1],"remove":["Rozbiórka",0,0]}
-const HELP={"camp":"Namiot, schowek i Lena","wall":"8 uderzeń • naprawa E","field":"5 rzędów • ręcznie lub z Mają","pen":"Zboże na mięso","smokehouse":"Mięso i opał na racje","floor":"Podstawa domu 3 × 3 m","panel":"Pełna ściana na podłodze","window":"Ściana z oknem","door":"Drzwi przesuwne • E","roof":"Wymaga dwóch ścian","chest":"Dostęp do schowka","well":"Woda co 30 sekund","lamp":"Światło na noc • E","bed":"Odnawia kondycję","remove":"Moduły i palisady"}
+const HELP={"cabin":"Dom 3 × 3 m z drzwiami i oknem","storehouse":"Zamykany budynek ze schowkiem rodu","shelter":"Otwarty przód, trzy ściany i dach","camp":"Namiot, schowek i Lena","wall":"8 uderzeń • naprawa E","field":"5 rzędów • ręcznie lub z Mają","pen":"Zboże na mięso","smokehouse":"Mięso i opał na racje","floor":"Podstawa domu 3 × 3 m","panel":"Pełna ściana na podłodze","window":"Ściana z oknem","door":"Drzwi przesuwne • E","roof":"Wymaga dwóch ścian","chest":"Dostęp do schowka","well":"Woda co 30 sekund","lamp":"Światło na noc • E","bed":"Odnawia kondycję","remove":"Moduły i palisady"}
 var g
 var kind=""
 var ghost
@@ -38,7 +38,8 @@ func begin(id):
 	g.pending=false
 	g.held=true
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-	if id in H.PARTS: ghost=H.model(g,id,true)
+	if id in H.KITS: ghost=H.kit_preview(g,id)
+	elif id in H.PARTS: ghost=H.model(g,id,true)
 	elif id=="remove":
 		ghost=Art.joint(g,Vector3.ZERO,"Remove")
 		Art.block(ghost,Vector3.UP*.13,Vector3(1,.08,1),"ef665f")
@@ -84,6 +85,14 @@ func check():
 	if kind!="camp" and not g.base: return "Najpierw postaw obóz"
 	if g.buildings.has(kind): return "Ten budynek już stoi"
 	if available()<LIST[kind][1]: return "Brakuje drewna • zbieraj E lub podejdź do schowka"
+	if kind in H.KITS:
+		var p=ghost.position
+		for body in [g.hero]+g.enemies:
+			if p.distance_to(body.position)<2.5: return "Odsuń budynek od postaci"
+		for n in g.village.people.values():
+			if p.distance_to(n.body.position)<2.5: return "Ktoś stoi na placu budowy"
+		if g.district.blocked(p+Vector3.FORWARD.rotated(Vector3.UP,ghost.rotation.y)*2): return "Zablokowane wejście"
+		return space_problem("floor",p,ghost.rotation.y)
 	return space_problem(kind,ghost.position,ghost.rotation.y)
 
 func space_problem(kind,p,rotation):
@@ -92,7 +101,7 @@ func space_problem(kind,p,rotation):
 	var problem=home.check(kind,p,rotation)
 	if problem!="": return problem
 	if kind in H.SIDES or kind=="roof": return ""
-	if abs(p.x)+r>25 or abs(p.z)+r>25: return "Poza lądem"
+	if abs(p.x)+r>51 or abs(p.z)+r>51: return "Poza lądem"
 	if g.base and p.distance_to(g.base.position)>15: return "Za daleko od obozu"
 	if g.base and p.distance_to(g.base.position)<2.65+r: return "Za blisko namiotu"
 	for site in g.frontier.sites.values():
@@ -124,7 +133,8 @@ func place():
 	g.wood-=carried
 	g.stash-=cost-carried
 	var p=ghost.position
-	if kind in H.PARTS:
+	if kind in H.KITS: home.assemble(kind,p,ghost.rotation.y)
+	elif kind in H.PARTS:
 		home.add(kind,p,ghost.rotation.y)
 		home.rebuild()
 	elif kind=="camp":

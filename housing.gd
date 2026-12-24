@@ -220,3 +220,29 @@ func restore(rows):
 	for row in rows:
 		if row[0] in PARTS: add(row[0],Vector3(row[1],0,row[2]),row[3],row[4],row[5])
 	rebuild()
+
+const KITS=["cabin","storehouse","shelter"]
+
+static func layout(id):
+	var parts=[["floor",Vector3.ZERO,0.0],["roof",Vector3.ZERO,0.0]]
+	for i in 4:
+		if i==0 and id=="shelter": continue
+		var r=i*PI/2
+		var part="door" if i==0 else ("window" if i==2 and id=="cabin" else "panel")
+		parts.append([part,Vector3.FORWARD.rotated(Vector3.UP,r)*1.5,r])
+	if id=="cabin": parts.append(["bed",Vector3(.72,0,0),0.0])
+	if id=="storehouse": parts.append(["chest",Vector3(0,0,.72),PI])
+	return parts
+
+static func kit_preview(parent,id):
+	var root=A.joint(parent,Vector3.ZERO,"Kit")
+	for part in layout(id):
+		var obj=model(root,part[0],true)
+		obj.position=part[1]
+		obj.rotation.y=part[2]
+	return root
+
+func assemble(id,p,rot):
+	for part in layout(id):
+		add(part[0],p+part[1].rotated(Vector3.UP,rot),part[2]+rot)
+	rebuild()

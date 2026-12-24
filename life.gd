@@ -37,13 +37,7 @@ func meeting(a,b):
 func build(f,p):
 	var h=g.builder.home
 	f.home=[p.x,p.z]
-	h.add("floor",p,0.0)
-	for i in 4:
-		var rot=i*PI/2
-		h.add(["door","panel","window","panel"][i],p+Vector3.FORWARD.rotated(Vector3.UP,rot)*1.5,rot)
-	h.add("roof",p,0.0)
-	h.add("bed",p+Vector3(.78,0,0),0.0)
-	h.rebuild()
+	h.assemble("cabin",p,0.0)
 	display(f)
 
 func setup():

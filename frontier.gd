@@ -1,9 +1,9 @@
 extends RefCounted
 const A=preload("res://art.gd")
-const NAMES=["Tartak","Szklarnia","Radiostacja"]
-const TINT=["c87b43","63ac87","ce483a"]
-const GOODS=[{"wood":4,"scrap":1},{"food":2,"water":2},{"kit":1,"scrap":2}]
-const START=[Vector3(-19,0,6),Vector3(10,0,18),Vector3(21,0,4)]
+const NAMES=["Tartak","Szklarnia","Radiostacja","Arsenał","Strażnica","Przystań","Kopalnia"]
+const TINT=["c87b43","63ac87","ce483a","556751","984839","327e94","c78037"]
+const GOODS=[{"wood":4,"scrap":1},{"food":2,"water":2},{"kit":1,"scrap":2},{},{},{"food":3,"water":3},{"scrap":5}]
+const START=[Vector3(-19,0,6),Vector3(10,0,18),Vector3(21,0,4),Vector3(-37,0,-33),Vector3(37,0,-36),Vector3(-39,0,44),Vector3(35,0,34)]
 var sites={}
 var ready={}
 var paths=[]
@@ -25,8 +25,9 @@ func setup(world):
 	g=world
 	var d=g.district
 	d.blockers.resize(d.fixed_count)
-	for i in 3:
+	for i in START.size():
 		var p=START[i]
+		if i>=3: sites[str(i)]=p
 		if not sites.has(str(i)):
 			for r in range(1,10):
 				if free_site(p): break
@@ -45,7 +46,7 @@ func setup(world):
 		var route=d.grid.get_point_path(d.cell(Vector3(p.x,0,-6)),d.cell(p))
 		paths.append(route)
 		for v in route:
-			if v.y< -4.1: continue
+			if absf(v.y+6)<1.9: continue
 			A.instance_at(Vector3(v.x,-.012,v.y),Vector3(1.35,.012,1.35),"ac925d")
 	A.flush(g)
 	sync()
@@ -65,6 +66,21 @@ func build(i,p):
 	label.pixel_size=.008
 	label.outline_size=0
 	match i:
+		3,4:
+			for n in 3:
+				A.block(b,Vector3(-1.3+n*1.3,.65,-.4),Vector3(1.19,.9,1.05),"474f3b")
+				A.block(b,Vector3(-1.3+n*1.3,1.1,-.4),Vector3(1.22,.1,1.1),"858963")
+			if i==4:
+				for x in [-1,1]:
+					A.block(b,Vector3(x,4,0),Vector3(.18,3,.18),"53453c")
+				A.block(b,Vector3(0,5.5,0),Vector3(3,.25,2),"863b2e")
+		5:
+			for n in 4:
+				A.block(b,Vector3(-1.5+n,.6,-.4),Vector3(.84,.9,.86),"377d94")
+				A.block(b,Vector3(-1.5+n,.6,-.4),Vector3(.87,.16,.89),"f1d393")
+		6:
+			for n in 7:
+				A.block(b,Vector3(-1.6+n*.52,.6,-.4),Vector3(.67,1+sin(n)*.54,.9),"514d4b").rotation.z=n*.6
 		0:
 			for n in 10:
 				A.block(b,Vector3(0,.39+floori(n/3.0)*.35,-.84+(n%3)*.4),Vector3(4,.33,.33),"985731" if n%2 else "c5874d")
@@ -99,7 +115,10 @@ func take(i):
 		return
 	ready[str(i)]=g.clock+180
 	sync()
-	g.notify(["Tartak • 4 drewna i złom","Szklarnia • 2 racje i 2 wody","Radiostacja • apteczka i 2 złomu"][i])
+	if i in [3,4]:
+		g.arsenal.acquire(i-2)
+		g.reserve+=18
+	g.notify(["Tartak • 4 drewna i złom","Szklarnia • 2 racje i 2 wody","Radiostacja • apteczka i 2 złomu","Ryś 15 • 18 nabojów • 5 zmiana","Kruk 6 • 18 nabojów • 5 zmiana","Przystań • 3 racje i 3 wody","Kopalnia • 5 złomu"][i])
 	g.save_game()
 
 func snapshot():

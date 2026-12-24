@@ -170,7 +170,7 @@ static func camp(root:Node3D):
 	fire.light_energy=3
 
 static func landscape(root:Node3D):
-	var ground=block(root,Vector3.DOWN*.22,Vector3(52,.4,52),"696f46")
+	var ground=block(root,Vector3.DOWN*.22,Vector3(104,.4,104),"696f46")
 	var tex=NoiseTexture2D.new()
 	tex.width=128
 	tex.height=128
@@ -186,17 +186,17 @@ static func landscape(root:Node3D):
 	ground.material_override=ground.material_override.duplicate()
 	ground.material_override.albedo_color=Color.WHITE
 	ground.material_override.albedo_texture=tex
-	block(root,Vector3(0,0,-6),Vector3(52,.025,3),"525863")
-	for i in range(-8,9):
+	block(root,Vector3(0,0,-6),Vector3(104,.025,3),"525863")
+	for i in range(-17,18):
 		block(root,Vector3(i*3,.02,-6),Vector3(1.45,.02,.1),"edcf91")
-	block(root,Vector3(0,-.52,0),Vector3(140,.5,140),"398ba1")
+	block(root,Vector3(0,-.52,0),Vector3(260,.5,260),"398ba1")
 	for i in 550:
 		var p=Vector3(randf_range(-25,25),.06,randf_range(-25,25))
 		if abs(p.z+6)<1.6: continue
 		instance_at(p,Vector3(.13,randf_range(.12,.38),.12),["c4bc65","536936","aab461"].pick_random())
 	for side in [-1,1]:
-		instance_at(Vector3(0,.015,-6+side*1.38),Vector3(52,.015,.05),"f4ead1")
-		instance_at(Vector3(0,-.008,-6+side*1.69),Vector3(52,.015,.39),"b4a57b")
+		instance_at(Vector3(0,.015,-6+side*1.38),Vector3(104,.015,.05),"f4ead1")
+		instance_at(Vector3(0,-.008,-6+side*1.69),Vector3(104,.015,.39),"b4a57b")
 		for i in range(-5,6):
 			var p=Vector3(i*5,0,-6+side*1.89)
 			instance_at(p+Vector3.UP*.26,Vector3(.095,.52,.1),"edebd6")
@@ -219,11 +219,11 @@ static func landscape(root:Node3D):
 static func outskirts(root:Node3D):
 	for i in 38:
 		var angle=TAU*i/38
-		var p=Vector3(cos(angle),0,sin(angle))*randf_range(49,72)
+		var p=Vector3(cos(angle),0,sin(angle))*randf_range(99,125)
 		instance_at(p,Vector3(38,randf_range(9,24),38),"425555",true)
 	for i in 110:
 		var angle=TAU*i/110
-		var p=Vector3(cos(angle),0,sin(angle))*randf_range(38,46)
+		var p=Vector3(cos(angle),0,sin(angle))*randf_range(81,88)
 		instance_at(p,Vector3(5,randf_range(7,15),5),"253d37",true)
 	for x in [-19,-6,9,20]:
 		block(root,Vector3(x,3,-8),Vector3(.18,6,.18),"53453c")

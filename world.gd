@@ -84,6 +84,8 @@ var held=false
 var buffer=0.0
 var district=preload("res://district.gd").new()
 var settlement=preload("res://settlement.gd").new()
+var orders=preload("res://orders.gd").new()
+var arsenal=preload("res://arsenal.gd").new()
 var sidearm=false
 var reserve=0
 var magazine=0
@@ -103,6 +105,8 @@ var perf=Label.new()
 
 func _ready():
 	community.g=self
+	orders.g=self
+	arsenal.g=self
 	life.g=self
 	recruit.init(self)
 	survivors.g=self
@@ -164,8 +168,15 @@ func _ready():
 	sights.size=Vector2(1280,720)
 	sights.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-	for i in 95:
+	for i in 405:
 		var p=Vector3(randf_range(-24,24),0,randf_range(-24,24))
+		if i>=95:
+			p=Vector3(randf_range(-49,49),0,randf_range(-49,49))
+			if maxf(absf(p.x),absf(p.z))<27 or absf(p.z+6)<2: continue
+			var reserved=false
+			for site in frontier.START:
+				if absf(p.x-site.x)<3.3 and absf(p.z-site.z)<3.4: reserved=true
+			if reserved: continue
 		if i<3: p=[Vector3(-2,0,0),Vector3(4,0,2),Vector3(3,0,-3)][i]
 		elif p.length()<6 or abs(p.z+6)<2: continue
 		var indoor=false
@@ -229,6 +240,10 @@ func _ready():
 	frontier.setup(self)
 	recruit.setup()
 	life.setup()
+	if showcase:
+		arsenal.acquire(1)
+		arsenal.acquire(2)
+	arsenal.refresh()
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -258,7 +273,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"life":life.data,"community":community.data,"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"arsenal":arsenal.data,"life":life.data,"community":community.data,"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -299,7 +314,9 @@ func restore():
 			economy.data.next_row=3
 		settlement.data.merge(record.get("settlement",{}),true)
 		district.ready_at=record.get("ready",[0,0,0])
+		while district.ready_at.size()<district.HOUSES.size(): district.ready_at.append(0)
 		var gear=record.get("gear",[false,0,0,false,false,false,"ręka",true])
+		arsenal.data.merge(record.get("arsenal",{}),true)
 		sidearm=gear[0]
 		reserve=int(gear[1])
 		magazine=int(gear[2])
@@ -419,7 +436,7 @@ func refresh_buildings():
 	for k in offsets:
 		if economy.data[k] and not buildings.has(k):
 			var p=base.position+offsets[k]
-			if abs(p.x)>24 or abs(p.z)>24: p=base.position-offsets[k]
+			if abs(p.x)>50 or abs(p.z)>50: p=base.position-offsets[k]
 			buildings[k]=Structures.build(self,k,p)
 
 func command(key):
@@ -608,12 +625,13 @@ func command(key):
 			low=not low
 			sun.shadow_enabled=not low
 			notify("Cienie wyłączone" if low else "Cienie włączone")
+		KEY_5: arsenal.cycle()
 		KEY_Z:
 			if sidearm: firing=not firing
 			else: notify("Szukaj pistoletu na posterunku POL")
 		KEY_R:
 			if sidearm:
-				var take=mini(8-magazine,reserve)
+				var take=mini(arsenal.CAP[arsenal.index()]-magazine,reserve)
 				magazine+=take
 				reserve-=take
 				notify("Pistolet %d / %d"%[magazine,reserve])
@@ -659,6 +677,8 @@ func die():
 	pending=false
 	firing=false
 	sidearm=false
+	arsenal.data={"active":0,"spare":{}}
+	arsenal.refresh()
 	magazine=0
 	reserve=0
 	inv.bag.clear()
@@ -679,6 +699,7 @@ func work(dt):
 	watch.tick(dt)
 	life.tick(dt)
 	community.tick(dt)
+	orders.tick(dt)
 	village.tick(dt)
 	survivors.labels()
 	farm.refresh(dt)
@@ -768,7 +789,7 @@ func shoot():
 	magazine-=1
 	flash_time=.055
 	noise_timer=8
-	var nearest=32.0
+	var nearest=arsenal.RANGE[arsenal.index()]
 	var victim=null
 	for z in enemies:
 		var offset=z.position+Vector3.UP-cam.position
@@ -780,7 +801,20 @@ func shoot():
 			victim=z
 			nearest=distance
 	if wildlife.target(true,nearest): return
-	if victim: strike(victim,2,true)
+	if victim:
+		var behind=null
+		if arsenal.index()==2:
+			var best=nearest+4.0
+			for z in enemies:
+				var off=z.position+Vector3.UP-cam.position
+				var depth=off.dot(-cam.basis.z)
+				if depth<=nearest or depth>=best or depth>32: continue
+				if (off+cam.basis.z*depth).length()>.56: continue
+				if not clear_path(cam.position,z.position) or encounters.between(hero.position,z.position): continue
+				best=depth
+				behind=z
+		strike(victim,2,true)
+		if behind: strike(behind,2,true)
 
 func infected(z):
 	if not hero.get_node("Left").visible or leg_lost:
@@ -826,7 +860,7 @@ func fight(dt):
 	buffer=maxf(0,buffer-dt)
 	if trigger and swing<=0 and encounters.push_motion<=0 and builder.kind=="":
 		buffer=0
-		swing=.48 if hero.get_node("Left").visible or prosthesis else .85
+		swing=(arsenal.DELAY[arsenal.index()] if firing else .48) if hero.get_node("Left").visible or prosthesis else .85
 		swing_length=swing
 		if firing: shoot()
 		else:
@@ -908,7 +942,7 @@ func _physics_process(dt):
 		if moving: stride+=dt*(14 if sprint else 10)
 		dir=dir.rotated(Vector3.UP,yaw)
 		var previous=hero.position
-		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-24,0,-24),Vector3(24,0,24)),dt*(7.5 if sprint else 5.0)*family.speed_bonus()*(.52 if leg_lost and not prosthesis else 1.0))
+		var next=hero.position.move_toward((hero.position+dir).clamp(Vector3(-50,0,-50),Vector3(50,0,50)),dt*(7.5 if sprint else 5.0)*family.speed_bonus()*(.52 if leg_lost and not prosthesis else 1.0))
 		if not district.blocked(Vector3(next.x,0,hero.position.z)): hero.position.x=next.x
 		if not district.blocked(Vector3(hero.position.x,0,next.z)): hero.position.z=next.z
 		record_stats.distance+=previous.distance_to(hero.position)
@@ -966,9 +1000,12 @@ func update_view():
 	if not first:
 		# Retreat along the shoulder ray until scenery would hide the avatar.
 		var offset=cam.basis*Vector3(.78,.28,3.55)
+		var nearby=[]
+		for tree in trees:
+			if tree.visible and tree.position.distance_squared_to(hero.position)<25: nearby.append(tree.position)
 		for i in range(1,17):
 			var p=eye+offset*i/16.0
-			if obstructed(p): break
+			if obstructed(p,nearby): break
 			cam.position=p
 	hero.visible=not first and cam.position.distance_to(eye)>.62
 	grip.visible=not hero.visible
@@ -1081,20 +1118,20 @@ func direction():
 	return ["Przed tobą","W prawo","Z tyłu","W lewo"][posmod(roundi(atan2(d.x,-d.z)/(PI/2)),4)]
 
 func inside_house(p:Vector3):
-	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
+	for house in district.HOUSES:
 		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35: return true
 	return false
 
-func obstructed(p:Vector3):
+func obstructed(p:Vector3,nearby=[]):
 	if p.y<.24: return true
 	for b in builder.home.units:
 		var id=builder.home.of(b)
 		var local=b.to_local(p)
 		if id=="roof" and absf(local.y-2.76)<.25 and absf(local.x)<1.55 and absf(local.z)<1.55: return true
 		if id in builder.home.SIDES and local.y<2.8 and absf(local.z)<.22 and absf(local.x)<1.65: return true
-	for t in trees:
-		if t.visible and absf(p.x-t.position.x)<.42 and absf(p.z-t.position.z)<.42: return true
-	for house in [Vector3(-11,0,-15),Vector3(5,0,-14),Vector3(17,0,-18)]:
+	for t in nearby:
+		if absf(p.x-t.x)<.42 and absf(p.z-t.z)<.42: return true
+	for house in district.HOUSES:
 		if absf(p.x-house.x)<3.3 and absf(p.z-house.z)<2.35 and p.y<4: return true
 	for site in village.plots.values():
 		var local=p-site.position

@@ -23,7 +23,7 @@ func region() -> String:
 	if not g.base: return "Wybierz teren"
 	var p: Vector3 = g.base.position
 	if p.z < -8: return "Północ • +1 rudy na cykl"
-	if maxf(absf(p.x), absf(p.z)) >= 19: return "Brzeg • huta bez opału"
+	if maxf(absf(p.x), absf(p.z)) >= 45: return "Brzeg • huta bez opału"
 	return "Dolina • +1 zboża z pola na cykl"
 
 func act(key: int) -> String:
@@ -117,7 +117,7 @@ func _product() -> String:
 
 func _fuel() -> int:
 	var p: Vector3 = g.base.position
-	return 0 if p.z >= -8 and maxf(absf(p.x), absf(p.z)) >= 19 else 1
+	return 0 if p.z >= -8 and maxf(absf(p.x), absf(p.z)) >= 45 else 1
 
 func tick(dt: float, live=false) -> void:
 	if not g.base or dt <= 0 or not is_finite(dt): return

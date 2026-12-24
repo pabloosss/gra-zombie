@@ -69,6 +69,7 @@ func choose(key):
 		return
 	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	if key==KEY_4 and who not in ["shop","doctor"]:
+		if g.orders.assigned(who): g.orders.issue(who,0)
 		g.village.follower="" if g.village.follower==who else who
 		close()
 		g.notify("Wracam na stanowisko." if g.village.follower=="" else "Idę za tobą. • E i 4, żeby mnie odesłać.")

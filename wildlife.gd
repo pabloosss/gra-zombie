@@ -6,7 +6,7 @@ var elapsed=0.0
 
 func setup(world):
 	g=world
-	for p in [Vector3(-16,0,15),Vector3(-8,0,18),Vector3(14,0,13)]:
+	for p in [Vector3(-16,0,15),Vector3(-8,0,18),Vector3(14,0,13),Vector3(1,0,38),Vector3(18,0,42),Vector3(-20,0,35)]:
 		var animal=Art.joint(g,p,"Deer")
 		Art.oval(animal,Vector3.UP*.88,Vector3(.58,.68,1.3),"98613c")
 		Art.oval(animal,Vector3(0,1.24,-.56),Vector3(.35,.76,.36),"ab7547").rotation.x=-.48
@@ -37,7 +37,7 @@ func tick(dt):
 		var phase=elapsed*.23+row.phase
 		var goal=row.home+Vector3(sin(phase)*5,0,cos(phase)*4)
 		var flee=deer.position.distance_to(g.hero.position)<4 or (g.noise_timer>6 and deer.position.distance_to(g.hero.position)<13)
-		if flee: goal=(deer.position+g.hero.position.direction_to(deer.position)*6).clamp(Vector3(-23,0,3),Vector3(23,0,23))
+		if flee: goal=(deer.position+g.hero.position.direction_to(deer.position)*6).clamp(Vector3(-49,0,3),Vector3(49,0,49))
 		var walk=flee or sin(phase)>-.35
 		if walk: g.walk(deer,g.district.steer(deer,goal),dt*(4.4 if flee else 1.15))
 		deer.get_node("Head").rotation.x=.12*sin(phase*8) if walk else -.97

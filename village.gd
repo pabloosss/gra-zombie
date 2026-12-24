@@ -136,7 +136,7 @@ func place_plot(id):
 		for radius in [6,9,12,15,19,23,29,34]:
 			for n in 40:
 				p=(g.base.position+Vector3.RIGHT.rotated(Vector3.UP,n*TAU/40)*radius).snapped(Vector3(.5,1,.5))
-				if maxf(absf(p.x),absf(p.z))>22 or g.district.blocked(p) or p.distance_to(market)<4: continue
+				if maxf(absf(p.x),absf(p.z))>48 or g.district.blocked(p) or p.distance_to(market)<4: continue
 				var ok=true
 				for outpost in g.frontier.sites.values():
 					if outpost.distance_to(p)<5: ok=false

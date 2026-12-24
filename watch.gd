@@ -12,7 +12,7 @@ func raid():
 	var count=0
 	for i in 24:
 		var pos=center+Vector3.FORWARD.rotated(Vector3.UP,i*2.4)*10.8
-		if maxf(absf(pos.x),absf(pos.z))>23 or g.district.blocked(pos) or pos.distance_to(g.hero.position)<5: continue
+		if maxf(absf(pos.x),absf(pos.z))>49 or g.district.blocked(pos) or pos.distance_to(g.hero.position)<5: continue
 		if g.enemies.size()>=12: break
 		g.spawn(pos)
 		g.enemies.back().set_meta("raider",true)
@@ -68,17 +68,18 @@ func tick(dt):
 			for z in dangers:
 				if not g.encounters.between(pos,z.position):
 					distance=minf(distance,pos.distance_to(z.position))
-			scores[id]=distance/(1.0+.12*g.recruit.arrivals.bonus(id,1))
+			scores[id]=distance*(.6 if g.orders.assigned(id) else 1.0)/(1.0+.12*g.recruit.arrivals.bonus(id,1))
 		order.sort_custom(func(a,b): return scores[a]<scores[b])
 	for id in order:
 		if g.survivors.dead(id): continue
 		var npc=v.people[id]
 		var at=npc.body.position
+		var policy=g.survivors.state(id).get("rule",0)
 		var best=null
 		var score=18.0
 		for z in g.enemies:
 			var dist=at.distance_to(z.position)
-			if g.recruit.visitor(id) or id in ["doctor","shop"] or z not in dangers:
+			if policy==1 or g.recruit.visitor(id) or id in ["doctor","shop"] or z not in dangers:
 				var gear=g.survivors.state(id)
 				if dist>(6.0 if gear.gun and gear.ammo>0 else 1.8) or not g.clear_path(at,z.position): continue
 			if assigned.get(z,0)>=2 or dist>=score: continue
@@ -89,8 +90,8 @@ func tick(dt):
 		assigned[best]=assigned.get(best,0)+1
 		guards[id]=true
 		var s=g.survivors.state(id)
-		var ranged=s.gun and s.ammo>0
-		var close=score<(10.0 if ranged else 1.85) and g.clear_path(at,best.position)
+		var ranged=s.gun and s.ammo>0 and (policy!=2 or score<3.5)
+		var close=score<([10.0,8.0,14.0][int(s.get("model",0))] if ranged else 1.85) and g.clear_path(at,best.position)
 		var aim=best.position
 		if not close:
 			v.move(id,aim,dt,"Do obrony")

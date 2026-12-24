@@ -149,7 +149,7 @@ func status_strip():
 		readout(Vector2(x,58),str(stock[i]),96,gold if i==2 else pale,18)
 	if game.sidearm:
 		draw_rect(Rect2(462,18,179,48),ink)
-		readout(Vector2(462,48),("Pistolet" if game.firing else "Siekiera")+"   %d / %d"%[game.magazine,game.reserve],179,pale,16)
+		readout(Vector2(462,48),(game.arsenal.NAMES[game.arsenal.index()] if game.firing else "Siekiera")+"   %d / %d"%[game.magazine,game.reserve],179,pale,16)
 	var message=""
 	if game.watch.alert:
 		message="OBRONA    •    Straż %d    /    Zabici %d"%[game.watch.guards.size(),game.watch.kills]
