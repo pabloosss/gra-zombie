@@ -11,7 +11,7 @@ var stacks=[]
 var wheel
 var flames=[]
 var market
-const JOBS={
+var JOBS={
 	"wood":["Lena","399a94","Drwal"],
 	"field":["Maja","92ad4e","Uprawa"],
 	"pen":["Leon","bc734d","Hodowla"],
@@ -230,6 +230,7 @@ func lumber(dt):
 
 func tick(dt):
 	time+=dt
+	g.recruit.tick(dt)
 	for id in ["shop","doctor"]:
 		if g.survivors.dead(id) or g.watch.guards.has(id): continue
 		var home=people[id].home

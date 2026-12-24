@@ -6,7 +6,7 @@ func go():
 	g.save_path="user://demo-check.json"
 	DirAccess.remove_absolute(g.save_path)
 	root.add_child(g)
-	assert(g.showcase and g.near_base() and g.buildings.size()==3 and g.village.people.size()==10)
+	assert(g.showcase and g.near_base() and g.buildings.size()==3 and g.village.people.size()==13)
 	assert(g.village.plots.size()==4 and g.job)
 	assert(g.builder.home.units.size()==10)
 	g.command(KEY_E)

@@ -58,6 +58,11 @@ func _draw():
 	for id in world.village.people:
 		var npc=world.village.people[id]
 		var s=world.survivors.state(id)
+		if world.recruit.visitor(id) and s.hp>0:
+			var pos=point(npc.body.position)
+			draw_circle(pos,10,Color("193039"))
+			draw_string(ThemeDB.fallback_font,pos+Vector2(-5,6),"+",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("ffdb68"))
+			continue
 		draw_circle(point(npc.body.position),5,Color("aaaaaa" if s.hp<=0 else ("ff8822" if s.bite>0 else "83f7e5")))
 	if world.net.opened:
 		draw_circle(point(world.net.camp_pos),16,Color("a9c5ff"),false,3)
@@ -71,6 +76,7 @@ func _draw():
 	for i in names.size():
 		if i: draw_circle(Vector2(541,31+34*i),5,Color(colors[i]))
 		draw_string(ThemeDB.fallback_font,Vector2(556,37+34*i),names[i],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color(colors[i]))
+	draw_string(ThemeDB.fallback_font,Vector2(538,503),"+   Ocalały do rekrutacji",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ffdb68"))
 	for i in 3:
 		draw_string(ThemeDB.fallback_font,Vector2(537,394+i*38),["Północ     +1 rudy","Dolina      +1 zboża","Brzeg       młyn wodny"][i],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("d4e4dc"))
 

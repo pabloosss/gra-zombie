@@ -49,7 +49,7 @@ func act(key: int) -> String:
 				data.cans=true
 				return "Zakład konserw gotowy."
 			data.packer=not data.packer
-			return "Iga produkuje konserwy." if data.packer else "Wstrzymano pakowanie."
+			return g.village.JOBS.cans[0]+" produkuje konserwy." if data.packer else "Wstrzymano pakowanie."
 		KEY_R: return pack_can(false)
 		KEY_M:
 			if not data.mine or data.condition<1 or data.ore>=20: return "Sprawdź kopalnię, stan i zapas rudy."
@@ -66,11 +66,11 @@ func act(key: int) -> String:
 		KEY_4:
 			if not data.mine: return "Kup działkę z kopalnią."
 			data.miner = not data.miner
-			return "Ola wydobywa rudę." if data.miner else "Kopalnia zatrzymana."
+			return g.village.JOBS.mine[0]+" wydobywa rudę." if data.miner else "Kopalnia zatrzymana."
 		KEY_5:
 			if not data.forge: return "Kup działkę z hutą."
 			data.smith = not data.smith
-			return "Igor wytapia metal." if data.smith else "Huta zatrzymana."
+			return g.village.JOBS.forge[0]+" wytapia metal." if data.smith else "Huta zatrzymana."
 		KEY_6:
 			if data.condition >= 30: return "Maszyny są sprawne."
 			if g.inv.chest.get("scrap", 0) < 1:

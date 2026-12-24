@@ -10,7 +10,7 @@ var hits=[]
 var current=0
 
 func sync():
-	visible=g.modal in [KEY_T,KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
+	visible=g.modal in [KEY_R,KEY_T,KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
 	if not visible: return
 	if current!=g.modal:
 		current=g.modal
@@ -54,6 +54,9 @@ func _draw():
 	hits.clear()
 	if not g: return
 	draw_rect(Rect2(0,0,1280,720),Color("081416cc"))
+	if current==KEY_R:
+		g.recruit.roster(self)
+		return
 	if current==KEY_T:
 		g.talk.draw(self)
 		return
@@ -105,13 +108,13 @@ func _draw():
 			meter(x+20,348,304,[e.crops,e.meat,e.food][i]/40.0)
 			var spec=g.economy.BUILDINGS[KEY_1+i]
 			if not e[id]: btn(x,385,348,"%s  /  %d drewna"%[spec[1],spec[2]],KEY_1+i)
-			elif id=="field": btn(x,385,348,"Maja   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
-			elif id=="pen": btn(x,385,348,"Leon   /   "+("Wstrzymaj" if e.keeper else "Przydziel do kurnika"),KEY_9,e.keeper)
+			elif id=="field": btn(x,385,348,g.village.JOBS.field[0]+"   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
+			elif id=="pen": btn(x,385,348,g.village.JOBS.pen[0]+"   /   "+("Wstrzymaj" if e.keeper else "Przydziel do kurnika"),KEY_9,e.keeper)
 			else: txt(x+16,413,spec[1]+"   /   zbudowano",GREEN)
 		btn(98,446,348,"Wędź jedną rację",KEY_4)
-		btn(462,446,348,"Jan   /   "+("Zwolnij" if e.auto else "Zatrudnij za 2 kapsle"),KEY_5,e.auto)
+		btn(462,446,348,g.village.JOBS.smokehouse[0]+"   /   "+("Zwolnij" if e.auto else "Zatrudnij za 2 kapsle"),KEY_5,e.auto)
 		btn(826,446,348,"Sprzedaj rację za 10 kapsli",KEY_6)
-		btn(98,509,348,"Lena   /   "+("Odpoczynek" if g.job else "Zbieraj drewno"),KEY_F,g.job)
+		btn(98,509,348,g.village.JOBS.wood[0]+"   /   "+("Odpoczynek" if g.job else "Zbieraj drewno"),KEY_F,g.job)
 		btn(462,509,348,"Uprawiaj pole",KEY_8)
 		btn(826,509,348,"Przejdź do przemysłu",KEY_O)
 		txt(98,578,g.economy._blocked() if g.economy._blocked()!="" else "Wędzarnia gotowa",SUB,14)
@@ -189,12 +192,13 @@ func campsite(e):
 				draw_rect(Rect2(pos+Vector2(-5,5),Vector2(10,22)),BASE)
 		txt(x+120,271,names[i],GOLD,16)
 		for j in 3: btn(x,306+j*57,348,buttons[i][j],KEY_1+i*3+j)
+	btn(826,482,348,"Mieszkańcy i przydziały",KEY_R,true)
 	txt(98,515,"Spiżarnia     •     %d zboża      %d mięsa      %d racji"%[e.crops,e.meat,e.food],PAPER,19)
 	txt(98,557,"Zdrowie   %d / 100       Kondycja   %d / 100       Sytość   %d / 100       Woda   %d / 100"%[g.hp,g.stamina,g.hunger,g.thirst],SUB)
 
 func cultivation(e):
 	txt(98,160,"Zboże  %d / 40      •      Woda  %d przy sobie, %d w schowku"%[e.crops,g.inv.count("water"),g.inv.stored(g,"water")],PAPER,19)
-	btn(814,130,360,"Maja   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
+	btn(814,130,360,g.village.JOBS.field[0]+"   /   "+("Przejmij uprawę" if e.farmer else "Przydziel do pola"),KEY_7,e.farmer)
 	for i in 5:
 		var stage=int(e.rows[i])
 		var x=98+i*218

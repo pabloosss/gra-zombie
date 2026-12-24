@@ -18,6 +18,7 @@ const TASKS={
 
 func open(id):
 	who=id
+	g.recruit.choosing=false
 	g.survivors.panel=g.survivors.dead(id)
 	g.survivors.confirm=false
 	note=""
@@ -47,12 +48,23 @@ func choose(key):
 	if g.survivors.panel:
 		note=g.survivors.action(who,key)
 		return
+	if g.recruit.choosing:
+		if key==KEY_Z: g.survivors.panel=true
+		else: g.recruit.choose(who,key)
+		return
 	if key==KEY_5:
 		g.survivors.panel=true
 		g.survivors.confirm=false
 		note=""
 		return
-	var t=TASKS[who]
+	if g.recruit.visitor(who):
+		g.recruit.choose(who,key)
+		return
+	if key==KEY_6 or (key==KEY_1 and who in g.recruit.EXTRA):
+		g.recruit.choosing=true
+		note=""
+		return
+	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	if key==KEY_4 and who not in ["shop","doctor"]:
 		g.village.follower="" if g.village.follower==who else who
 		close()
@@ -90,8 +102,11 @@ func draw(ui):
 	if g.survivors.panel:
 		g.survivors.draw(ui,who,note)
 		return
+	if g.recruit.choosing or g.recruit.visitor(who):
+		g.recruit.draw(ui,who)
+		return
 	var row=g.village.JOBS[who]
-	var t=TASKS[who]
+	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	var state=int(quests.get(who,0))
 	var trade=who in ["doctor","shop"]
 	ui.draw_rect(Rect2(290,164,700,400),ui.BASE)
@@ -103,6 +118,7 @@ func draw(ui):
 	preload("res://icons.gd").paint(ui,t[0],Vector2(352,349),.87)
 	ui.txt(390,356,"%s    %d / %d    •    %d kapsli"%[g.inv.ITEMS[t[0]][0],g.inv.count(t[0]),t[1],t[2]],ui.GOLD,18)
 	var action="Wstrzymaj pracę" if g.village.enabled(who) else "Zacznij pracę"
+	if who in g.recruit.EXTRA: action="Przydziel pracę"
 	ui.btn(330,393,300,{"shop":"Handluj","doctor":"Leczenie"}.get(who,action),KEY_1,true)
 	if state<2: ui.btn(644,393,300,"Przyjmij zlecenie" if state==0 else "Oddaj towar",KEY_2)
 	else: ui.txt(663,421,"Zlecenie wykonane",ui.GREEN)
@@ -111,7 +127,9 @@ func draw(ui):
 	else: ui.btn(644,446,300,"Wróć na stanowisko" if g.village.follower==who else "Chodź za mną",KEY_4)
 	ui.btn(634,182,190,"Zdrowie i sprzęt",KEY_5,true)
 	ui.btn(833,182,122,"Wyjdź",KEY_ESCAPE)
-	ui.txt(330,530,note,ui.GOLD)
+	if g.base and who not in g.recruit.EXTRA:
+		ui.btn(644,501,300,"Zmień stanowisko",KEY_6)
+	ui.txt(330,530,note,ui.GOLD,14,310)
 
 func tracker(ui):
 	var y=140
@@ -123,7 +141,7 @@ func tracker(ui):
 		y+=32
 	for id in quests:
 		if quests[id]!=1: continue
-		var t=TASKS[id]
+		var t=TASKS.get(g.recruit.identities[id],["water",1,5])
 		var count=g.inv.count(t[0])
 		ui.draw_rect(Rect2(946,75,310,52),Color("112125df"))
 		preload("res://icons.gd").paint(ui,t[0],Vector2(973,101),.8)

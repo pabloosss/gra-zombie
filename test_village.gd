@@ -60,7 +60,7 @@ func go():
 	g.economy.data.meat=2
 	g.refresh_buildings()
 	for i in 180: g.work(.05)
-	assert(g.village.plots.size()==4 and g.village.people.size()==10)
+	assert(g.village.plots.size()==4 and g.village.people.size()==13)
 	assert(g.buildings.smokehouse.get_node("Smoke").visible)
 	assert(g.village.people.mine.tool.visible)
 	g.command(KEY_P)
@@ -79,7 +79,7 @@ func go():
 	g.save_path=PATH
 	root.add_child(g)
 	g.work(.01)
-	assert(g.village.people.size()==10 and g.village.plots.size()==4)
+	assert(g.village.people.size()==13 and g.village.plots.size()==4)
 	for id in sites:
 		var old=sites[id]
 		assert(g.village.plots[id].position==Vector3(old[0],0,old[1]))

@@ -101,7 +101,7 @@ func act(key: int) -> String:
 		KEY_9:
 			if not data.pen: return "Najpierw postaw kurnik."
 			data.keeper=not data.keeper
-			return "Leon obsługuje kurnik." if data.keeper else "Praca w kurniku wstrzymana."
+			return world.village.JOBS.pen[0]+" obsługuje kurnik." if data.keeper else "Praca w kurniku wstrzymana."
 		KEY_4:
 			if data.auto:
 				return "Zwolnij stanowisko klawiszem 5."
@@ -114,7 +114,7 @@ func act(key: int) -> String:
 			if not data.smokehouse:
 				return "Najpierw postaw wędzarnię."
 			data.auto = not data.auto
-			return "Jan obsługuje wędzarnię." if data.auto else "Stanowisko wolne."
+			return world.village.JOBS.smokehouse[0]+" obsługuje wędzarnię." if data.auto else "Stanowisko wolne."
 		KEY_6:
 			if data.food < 1:
 				return "Brak racji na sprzedaż."

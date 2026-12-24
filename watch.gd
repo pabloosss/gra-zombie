@@ -67,7 +67,7 @@ func tick(dt):
 		var score=18.0
 		for z in g.enemies:
 			var dist=at.distance_to(z.position)
-			if id in ["doctor","shop"] or z not in dangers:
+			if g.recruit.visitor(id) or id in ["doctor","shop"] or z not in dangers:
 				var gear=g.survivors.state(id)
 				if dist>(6.0 if gear.gun and gear.ammo>0 else 1.8) or not g.clear_path(at,z.position): continue
 			if assigned.get(z,0)>=2 or dist>=score: continue

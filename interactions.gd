@@ -48,6 +48,9 @@ func refresh():
 		elif g.survivors.state(person).bite>0:
 			option(person,"Pomoc • "+g.village.JOBS[person][0],g.talk.open.bind(person))
 			actions.push_front(actions.pop_back())
+		elif g.recruit.visitor(person):
+			option(person,"Porozmawiaj • "+g.village.JOBS[person][0],g.talk.open.bind(person))
+			if g.hero.position.distance_to(g.village.people[person].body.position)<1.5: actions.push_front(actions.pop_back())
 		elif person in ["shop","doctor"]:
 			option(person,g.village.JOBS[person][0]+" • "+title,g.command.bind(key))
 			option("talk"+person,"Rozmawiaj • "+g.village.JOBS[person][0],g.talk.open.bind(person))

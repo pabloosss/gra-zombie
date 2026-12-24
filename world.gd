@@ -23,6 +23,7 @@ var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
 var talk=preload("res://talk.gd").new()
 var frontier=preload("res://frontier.gd").new()
+var recruit=preload("res://recruitment.gd").new()
 var survivors=preload("res://survivors.gd").new()
 var watch=preload("res://watch.gd").new()
 var council=preload("res://council.gd").new()
@@ -100,6 +101,7 @@ var debug=false
 var perf=Label.new()
 
 func _ready():
+	recruit.init(self)
 	survivors.g=self
 	interact.g=self
 	encounters.g=self
@@ -223,6 +225,7 @@ func _ready():
 	else: restore()
 	roadside.setup(self)
 	frontier.setup(self)
+	recruit.setup()
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -252,7 +255,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"recruitment":recruit.snapshot(),"residents":survivors.data,"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -327,6 +330,7 @@ func restore():
 				walls.back().set_meta("strength",int(pt[3]))
 				walls.back().scale.y=.68+.04*pt[3]
 		survivors.data=record.get("residents",{})
+		recruit.restore(record.get("recruitment",{}))
 		for id in survivors.data:
 			if survivors.dead(id): survivors.stop(id)
 		for id in village.people: survivors.equip_model(id)
@@ -414,6 +418,13 @@ func refresh_buildings():
 			buildings[k]=Structures.build(self,k,p)
 
 func command(key):
+	if modal==KEY_R:
+		recruit.roster_input(key)
+		return
+	if modal==KEY_Y and key==KEY_R:
+		recruit.selected=""
+		modal=KEY_R
+		return
 	if modal==KEY_T:
 		talk.choose(key)
 		return
@@ -514,7 +525,7 @@ func command(key):
 		return
 	if modal==KEY_G and key==KEY_F:
 		job=not job
-		notify("Lena • Ścinanie drzew" if job else "Lena • Odpoczynek")
+		notify(village.JOBS.wood[0]+(" • Ścinanie drzew" if job else " • Odpoczynek"))
 		save_game()
 		return
 	if modal==KEY_O and key in [KEY_C,KEY_R,KEY_M,KEY_H]:
@@ -614,7 +625,7 @@ func command(key):
 		KEY_F:
 			if near_base() or (worker and worker.position.distance_to(hero.position)<2.7):
 				job=not job
-				notify("Lena • Ścinanie drzew" if job else "Lena • Odpoczynek")
+				notify(village.JOBS.wood[0]+(" • Ścinanie drzew" if job else " • Odpoczynek"))
 			else: notify("Podejdź do Leny lub obozu")
 		KEY_Q:
 			if near_storage():
@@ -974,7 +985,7 @@ func update_view():
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
 	sights.queue_redraw()
-	if procedure>0 or modal in [KEY_T,KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
+	if procedure>0 or modal in [KEY_R,KEY_T,KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
 	else: hint.show()
 	var hour=fmod(8+clock/75,24)
 	var daylight=clampf(minf(hour-5,21-hour)/2.0,0,1)
@@ -995,8 +1006,8 @@ func update_view():
 	var task="Sosna z lewej   •   LPM  Ścinaj   •   E  Zbierz   •   B  Obóz (6)" if wood<6 else "B   Zbuduj obóz   /   6 drewna"
 	if base:
 		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]
-	if not survivors.dead("shop") and hero.position.distance_to(village.market)<3: task="Nina  •  K  Kup lub sprzedaj"
-	if not survivors.dead("doctor") and hero.position.distance_to(village.people.doctor.body.position)<3: task="Ada  •  N  Leczenie i protezy"
+	if not survivors.dead("shop") and hero.position.distance_to(village.market)<3: task=village.JOBS.shop[0]+"  •  K  Kup lub sprzedaj"
+	if not survivors.dead("doctor") and hero.position.distance_to(village.people.doctor.body.position)<3: task=village.JOBS.doctor[0]+"  •  N  Leczenie i protezy"
 	if not hero.get_node("Left").visible: task+="    /    Brak ręki"
 	if not firing and forest.aimed()>=0: task="Sosna   •   Przytrzymaj LPM, aby ściąć"
 	if not modal and not dead and builder.kind=="":

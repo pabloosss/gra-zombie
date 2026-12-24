@@ -17,7 +17,7 @@ func row():
 func prompt(i):
 	var e=g.economy.data
 	var phase=int(e.rows[i])
-	if e.farmer: return "Maja pracuje   •   E  Zarządzaj polem"
+	if e.farmer: return g.village.JOBS.field[0]+" pracuje   •   E  Zarządzaj polem"
 	return "Rząd %d   /   "%(i+1)+("Zbiór za %d s"%ceili(e.growth[i]) if phase==3 else "E  "+TASK[phase])+"    •    X  Pole"
 
 func refresh(dt):
@@ -70,7 +70,7 @@ func toggle():
 	if not e.field: return "Najpierw postaw pole."
 	e.farmer=not e.farmer
 	g.save_game()
-	return "Maja zajmie się polem." if e.farmer else "Możesz samodzielnie uprawiać pole."
+	return g.village.JOBS.field[0]+" zajmie się polem." if e.farmer else "Możesz samodzielnie uprawiać pole."
 
 func place():
 	if not g.near_base(): return ""

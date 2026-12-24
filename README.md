@@ -1,12 +1,21 @@
-# Dorzecze · prototyp 0.15
+# Dorzecze · prototyp 0.16
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
-**F4 otwiera osadę pokazową** z dziesięcioma NPC na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Przy ognisku naciśnij E. Po lewej stronie namiotu jest pole. Maja pracuje tam od początku. Wciśnij X przy polu i 7, żeby przejąć uprawę. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
+**F4 otwiera osadę pokazową** z dziesięcioma mieszkańcami i trzema ocalałymi na mapie. Przytrzymaj Tab, żeby obejrzeć osadę z góry. Przy ognisku naciśnij E. Po lewej stronie namiotu jest pole. Maja pracuje tam od początku. Wciśnij X przy polu i 7, żeby przejąć uprawę. G, O, P i U otwierają klikalne panele. Zamknij je przez Esc, aby obserwować pracę. Ponowne F4 przywraca zwykłą grę. Pokaz nie zapisuje postępów. Wejście do pokazu zapisuje zwykłą grę. W LAN najpierw zakończ połączenie przez F9.
 
 ![Osada pokazowa w Dorzeczu](docs/osada12.jpg)
 
 *Render geometrii osady w Blenderze. Godot ma własne oświetlenie, efekty, roślinność, napisy i interfejs.*
+
+## Rekrutacja i przydziały
+
+1. Rozbij obóz za 6 drewna lub otwórz pokaz przez **F4**. Otwórz mapę **M** i szukaj żółtych plusów. Kaja czeka przy tartaku, Witek przy szklarni, a Borys przy radiostacji.
+2. Podejdź do ocalałego i wybierz **E → 1**. Zaproszenie jest bezpłatne. Kliknij stanowisko lub wybierz **P**, żeby wysłać nowego mieszkańca na patrol. Zamknięcie okna po zaproszeniu też uruchamia patrol.
+3. Przy namiocie wybierz **Y → R**. Kliknij mieszkańca i stanowisko. Zajęte stanowisko powoduje zamianę obowiązków. Wolne po zmarłym może przejąć osoba z patrolu. Przeniesienie na stanowisko produkcyjne włącza pracę, w tym obowiązujące płace. Przydział można też zmienić w rozmowie. Do zmiany drwala albo kuriera poczekaj na dostarczenie ładunku.
+4. Zdrowie, sprzęt i zakażenie pozostają przy osobie. Sprzęt zmarłego możesz odzyskać przy ciele także po zatrudnieniu zastępcy. Rekrutacja jest lokalna. W tym wydaniu jest trzech dodatkowych ocalałych na zapis, bez odradzania.
+
+Test rekrutacji uruchom przez `godot --headless --script test_recruitment.gd`.
 
 ## Obrona osady i wyprawy
 
@@ -59,7 +68,7 @@ Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpoc
 - **E → 5** otwiera kartę mieszkańca. Przy Ninie i Adzie wybierz rozmowę kółkiem myszy. W pokazie **F4** dostajesz załadowany pistolet, amunicję, buty, kamizelkę, ostrze i leki. Wyposaż załogę przed najazdem **F6**.
 - **1** zużywa bandaż i odnawia 25 HP, **2** zużywa apteczkę i odnawia 70 HP. Po ugryzieniu masz 45 sekund aktywnej gry. Zakażenie oznacza pomarańczowa kropka na mapie. **3** i ponowne **3** potwierdzają amputację ręki. Potrzebujesz piły i jednej apteczki. Zabieg kosztuje do 10 HP i spowalnia ataki. Kolejne ugryzienie po amputacji zabija. Licznik zatrzymuje się w menu i po wyjściu z gry.
 - **4** przekazuje pistolet wraz z magazynkiem lub odbiera broń i naboje. **5** przekazuje do 8 nabojów z zapasu. Po wyczerpaniu amunicji NPC walczy wręcz. **6** przekazuje kamizelkę (12 zamiast 32 obrażeń od ugryzienia), **7** buty poprawiające szybkość, **8** ostrze zwiększające obrażenia do 2. Przedmioty muszą być w plecaku. Te same przyciski służą do odebrania sprzętu.
-- Śmierć jest trwała. Nie ma jeszcze rekrutacji zastępców. Przy ciele oznaczonym szarym punktem na mapie użyj **E**, żeby odzyskać sprzęt. Jeśli masz już pistolet, najpierw oddaj go innemu NPC. W LAN obrażenia od zombie dla mieszkańców oblicza host dla własnej osady. Ekwipunek mieszkańców jest lokalny.
+- Śmierć jest trwała. Zastępcę wybierzesz z patrolu. Przy ciele oznaczonym szarym punktem na mapie użyj **E**, żeby odzyskać sprzęt. Jeśli masz już pistolet, najpierw oddaj go innemu NPC. W LAN obrażenia od zombie dla mieszkańców oblicza host dla własnej osady. Ekwipunek mieszkańców jest lokalny.
 - Test mechanik uruchom przez `godot --headless --script test_survivors.gd`.
 
 ## Start i leczenie gracza

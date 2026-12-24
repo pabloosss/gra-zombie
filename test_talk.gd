@@ -9,7 +9,7 @@ func go():
 		g.talk.open(id)
 		await process_frame
 		await process_frame
-		assert(g.council.visible and g.council.hits.size()==6)
+		assert(g.council.visible and g.council.hits.size()==7)
 		g.command(KEY_2)
 		assert(g.talk.quests[id]==1)
 		g.command(KEY_ESCAPE)
