@@ -25,6 +25,7 @@ func go():
 	g.spawn(Vector3(0,0,-7))
 	for i in 5: g.watch.tick(.05)
 	assert(g.enemies[0].get_meta("hp")==1)
+	assert(r.arrivals.points("scout1",1)==12)
 	assert(r.arrivals.bonus("scout1",1)==4)
 	g.free()
 	print("PASS actual farming progress and accelerated attack")

@@ -10,7 +10,6 @@ var village=preload("res://village.gd").new()
 var worker:Node3D
 var base:Node3D
 var cam=Camera3D.new()
-var hud=Label.new()
 var hint=Label.new()
 var enemies:Array[Node3D]=[]
 var forest=preload("res://forest.gd").new()
@@ -185,7 +184,7 @@ func _ready():
 	district.setup(self)
 	village.setup(self)
 	wildlife.setup(self)
-	for label in [hud,hint,info,banner,perf]:
+	for label in [hint,info,banner,perf]:
 		add_child(label)
 		var bg=StyleBoxFlat.new()
 		bg.bg_color=Color("122022ed")
@@ -200,7 +199,6 @@ func _ready():
 	banner.add_theme_font_size_override("font_size",22)
 	perf.position=Vector2(24,93)
 	perf.visible=false
-	hud.position=Vector2(22,20)
 	hint.position=Vector2(382,649)
 	hint.add_theme_font_size_override("font_size",16)
 	info.position=Vector2(150,106)
@@ -994,16 +992,10 @@ func update_view():
 	sun.light_energy=.16+daylight*1.04
 	sun.rotation_degrees=Vector3(-19-38*sin(PI*clampf((hour-5)/16,0,1)), -127+(hour-8)*9,0)
 	cam.environment.fog_light_color=Color("414959").lerp(Color("b8b7a5"),daylight)
-	hud.text=" %02d:%02d    /    %s     •     Drewno %d     Obóz %d     Kapsle %d "%[int(hour),int(fmod(hour,1)*60),"FPP" if first else "TPP",wood,stash,economy.data.caps]
-	if sidearm: hud.text+="   /   %s  %d + %d"%["Pistolet" if firing else "Siekiera",magazine,reserve]
-	if watch.alert: hud.text+="   •   OBRONA   /   Straż %d   •   Zabici %d"%[watch.guards.size(),watch.kills]
-	elif showcase: hud.text+="   •   F6 Atak na obóz   /   F4 Powrót"
-	elif safe>0 and not dead: hud.text+="   •   Osłona %d s"%ceili(safe)
 	hint.position=Vector2(22,614) if modal or dead else Vector2(359,627)
 	hint.custom_minimum_size=Vector2(515,68) if not modal else Vector2.ZERO
 	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	hint.size=Vector2.ZERO
-	hud.visible=not modal
 	var task="Sosna z lewej   •   LPM  Ścinaj   •   E  Zbierz   •   B  Obóz (6)" if wood<6 else "B   Zbuduj obóz   /   6 drewna"
 	if base:
 		task="Do obozu  %d m    •    %s"%[hero.position.distance_to(base.position),direction()]

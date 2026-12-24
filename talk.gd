@@ -109,12 +109,12 @@ func draw(ui):
 	var t=TASKS.get(g.recruit.identities[who],["water",1,5,"Przyniesiesz wodę na patrol?"])
 	var state=int(quests.get(who,0))
 	var trade=who in ["doctor","shop"]
-	ui.draw_rect(Rect2(290,164,700,400),ui.BASE)
-	ui.draw_rect(Rect2(290,164,700,5),Color(row[1]))
-	ui.face(355,227,row[1])
-	ui.txt(407,219,row[0]+"   /   "+row[2],ui.PAPER,24)
-	ui.txt(407,248,g.village.people[who].state,ui.GREEN,17)
-	ui.txt(331,275,g.recruit.arrivals.summary(who),ui.GREEN,14)
+	ui.draw_rect(Rect2(252,74,776,502),ui.BASE)
+	ui.draw_rect(Rect2(252,74,776,5),Color(row[1]))
+	ui.face(313,130,row[1])
+	ui.txt(363,124,row[0]+"   /   "+row[2],ui.PAPER,24)
+	ui.txt(363,151,g.village.people[who].state,ui.GREEN,16,294)
+	g.recruit.arrivals.cards(ui,who,277,172,731)
 	ui.txt(331,305,t[3] if state<2 else "Dzięki, mam już wszystko.",ui.PAPER,19)
 	preload("res://icons.gd").paint(ui,t[0],Vector2(352,349),.87)
 	ui.txt(390,356,"%s    %d / %d    •    %d kapsli"%[g.inv.ITEMS[t[0]][0],g.inv.count(t[0]),t[1],t[2]],ui.GOLD,18)
@@ -126,14 +126,15 @@ func draw(ui):
 	ui.btn(330,446,300,"Mapa" if trade else "Zaznacz stanowisko",KEY_3)
 	if trade: ui.btn(644,446,300,"Do zobaczenia",KEY_ESCAPE)
 	else: ui.btn(644,446,300,"Wróć na stanowisko" if g.village.follower==who else "Chodź za mną",KEY_4)
-	ui.btn(634,182,190,"Zdrowie i sprzęt",KEY_5,true)
-	ui.btn(833,182,122,"Wyjdź",KEY_ESCAPE)
+	ui.btn(670,108,190,"Zdrowie i sprzęt",KEY_5,true)
+	ui.btn(875,108,122,"Wyjdź",KEY_ESCAPE)
 	if g.base and who not in g.recruit.EXTRA:
 		ui.btn(644,501,300,"Zmień stanowisko",KEY_6)
 	ui.txt(330,530,note,ui.GOLD,14,310)
 
 func tracker(ui):
-	var y=140
+	var quest_top=129 if g.atlas.marker!=null else 75
+	var y=quest_top+65
 	for id in g.survivors.data:
 		var s=g.survivors.data[id]
 		if s.bite<=0: continue
@@ -144,7 +145,7 @@ func tracker(ui):
 		if quests[id]!=1: continue
 		var t=TASKS.get(g.recruit.identities[id],["water",1,5])
 		var count=g.inv.count(t[0])
-		ui.draw_rect(Rect2(946,75,310,52),Color("112125df"))
-		preload("res://icons.gd").paint(ui,t[0],Vector2(973,101),.8)
-		ui.readout(Vector2(997,107),"%s • %s  %d/%d"%[g.village.JOBS[id][0],g.inv.ITEMS[t[0]][0],count,t[1]],248,Color("98e5bd" if count>=t[1] else "f4ddba"),15)
+		ui.draw_rect(Rect2(946,quest_top,310,52),Color("112125df"))
+		preload("res://icons.gd").paint(ui,t[0],Vector2(973,quest_top+26),.8)
+		ui.readout(Vector2(997,quest_top+32),"%s • %s  %d/%d"%[g.village.JOBS[id][0],g.inv.ITEMS[t[0]][0],count,t[1]],248,Color("98e5bd" if count>=t[1] else "f4ddba"),15)
 		break

@@ -7,6 +7,7 @@ func _draw():
 		draw_rect(Rect2(480,153,320,5),Color("142023"))
 		draw_rect(Rect2(480,153,320*progress,5),Color("e6bd69"))
 		return
+	status_strip()
 	var center=Vector2(640,360)
 	if game.builder.kind=="" and not Input.is_key_pressed(KEY_TAB):
 		draw_circle(center,3.8,Color("141a1a"))
@@ -130,3 +131,41 @@ func target_meter():
 		var hp=game.forest.changes.get(str(id),{"hp":4}).hp
 		for i in 4:
 			draw_rect(Rect2(588+27*i,389,24,5),Color("eac173" if i<hp else "344342"))
+
+func status_strip():
+	var ink=Color("102023ed")
+	var pale=Color("f7f1df")
+	var green=Color("93dfb5")
+	var gold=Color("f5c27b")
+	var hour=fmod(8+game.clock/75,24)
+	draw_rect(Rect2(20,18,134,48),ink)
+	readout(Vector2(24,49),"%02d:%02d"%[int(hour),int(fmod(hour,1)*60)],76,pale,20)
+	readout(Vector2(98,48),"FPP" if game.view==2 else "TPP",52,green,14)
+	var stock=[game.wood,game.stash,game.economy.data.caps]
+	for i in 3:
+		var x=159+i*100
+		draw_rect(Rect2(x,18,96,48),ink)
+		readout(Vector2(x,35),["DREWNO","SCHOWEK","KAPSLE"][i],96,Color("abc2bb"),11)
+		readout(Vector2(x,58),str(stock[i]),96,gold if i==2 else pale,18)
+	if game.sidearm:
+		draw_rect(Rect2(462,18,179,48),ink)
+		readout(Vector2(462,48),("Pistolet" if game.firing else "Siekiera")+"   %d / %d"%[game.magazine,game.reserve],179,pale,16)
+	var message=""
+	if game.watch.alert:
+		message="OBRONA    •    Straż %d    /    Zabici %d"%[game.watch.guards.size(),game.watch.kills]
+	elif game.showcase: message="F6   Najazd      /      F4   Powrót"
+	elif game.safe>0: message="Osłona startowa   %d s"%ceili(game.safe)
+	if message!="":
+		draw_rect(Rect2(946,18,310,48),Color("702d27ed") if game.watch.alert else ink)
+		readout(Vector2(946,48),message,310,pale if game.watch.alert else green,16)
+	var a=game.recruit.arrivals
+	var y=138 if game.debug else 82
+	for msg in a.notices:
+		var age=game.clock-msg[0]
+		if age>=4: continue
+		var tint=Color(a.COLORS_XP[msg[2]])
+		draw_rect(Rect2(20,y,314,44),ink)
+		draw_rect(Rect2(20,y,4,44),tint)
+		readout(Vector2(28,y+27),"%s   •   %s   ↑ %d"%[msg[1],a.SKILLS[msg[2]],msg[3]],298,tint,16)
+		draw_rect(Rect2(24,y+42,310*(1.0-age/4.0),2),tint)
+		y+=49

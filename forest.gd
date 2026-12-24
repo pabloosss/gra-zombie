@@ -45,6 +45,7 @@ func hit(i,actor):
 	var row=changes.get(id,{"hp":4,"logs":0,"until":0.0})
 	row.hp=maxi(0,int(row.hp)-(2 if player and game.inv.equipped.has("blade") else 1))
 	changes[id]=row
+	if not player and actor==game.worker: game.recruit.arrivals.gain("wood",2,4)
 	if player or actor.position.distance_to(game.hero.position)<7: game.impact.sound(4)
 	if player: game.impact.freeze=.032
 	if player or actor.position.distance_to(game.hero.position)<7:

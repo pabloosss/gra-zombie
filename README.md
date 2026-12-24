@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.17
+# Dorzecze · prototyp 0.18
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -19,13 +19,19 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 
 Co 90–150 sekund aktywnej rozgrywki pojawia się losowy kandydat w miejscu dostępnym pieszo. Powiadomienie pokazuje imię i specjalizację. Na mapie **M** szukaj żółtego plusa. Otwórz rozmowę przez **E**, żeby sprawdzić oceny przed zaproszeniem. W panelu **Y → R** zmieniaj strony strzałkami. Wybierz mieszkańca, żeby zobaczyć wszystkie oceny.
 
-| Umiejętność | Efekt każdego poziomu powyżej 1 |
-|---|---|
-| Rolnictwo | +15% tempa pracy na polu i w kurniku |
-| Walka | +12% tempa ataków wręcz i strzałów |
-| Wyrąb | +15% tempa ścinania drzew |
-| Rzemiosło | +15% tempa pracy w kopalni, hucie, wędzarni i zakładzie konserw |
-| Sprawność | +6% prędkości ruchu |
+### Doświadczenie mieszkańców
+
+W rozmowie **E** i na karcie mieszkańca **Y → R** sprawdzisz poziomy, premie i punkty doświadczenia (PD). Paski na liście pokazują postęp w umiejętności związanej z pełnioną funkcją. Przy obronie zobaczysz postęp walki. O awansie informuje powiadomienie po lewej stronie ekranu.
+
+| Umiejętność | Za co mieszkaniec zdobywa PD | Premia na poziom 2–5 / 6–10 |
+|---|---|---|
+| Rolnictwo | 10 za obsianie rzędu, 15 za dostarczenie plonu, 12 za mięso z kurnika | +15% / +6% tempa pracy |
+| Walka | 12 za trafienie, 20 łącznie za cios kończący | +12% / +4,8% tempa ataku |
+| Wyrąb | 4 za uderzenie w drzewo, 3 za dostarczenie drewna | +15% / +6% tempa ścinania |
+| Rzemiosło | 12 za dostarczenie partii z kopalni, huty, wędzarni lub zakładu konserw | +15% / +6% tempa pracy |
+| Sprawność | 0,22 za metr marszu w terenie, 8 za ukończony transport handlowy | +6% / +2,4% szybkości ruchu |
+
+Pierwszy awans wymaga 40 PD. Każdy kolejny próg rośnie o 20 PD. Nadwyżka przechodzi na następny poziom, maksymalny poziom to 10. Nauka działa w aktywnej grze dla mieszkańców osady. Sam przydział, czekanie i produkcja offline nie dodają PD. Umiejętności i postęp pozostają przy osobie po zmianie stanowiska oraz zapisie. Test awansów uruchom przez `godot --headless --script test_learning.gd`.
 
 Losowy kandydat ma jedną ocenę 5, pozostałe od 1 do 4. Oceny i czas do następnego przybycia są zapisywane. Premie obowiązują podczas aktywnej symulacji. Produkcja offline zachowuje dotychczasowe tempo. Na mapie czeka do pięciu losowych kandydatów poza początkową trójką. Najstarsza zdrowa osoba bez sprzętu, z dala od gracza i poza walką może odejść. Przy braku miejsca gra ponawia próbę po 10 sekundach. Osoby przyjęte do osady nie podlegają rotacji.
 
@@ -101,7 +107,7 @@ O otwiera działki. Najpierw sprzedaj kilka racji w G, dołóż drewno do schowk
 
 W panelu O użyj M do ręcznego wydobycia i H do wytopu. C kupuje zakład konserw za 5 drewna i 5 kapsli, kolejne C włącza lub wyłącza pracę Igi za 1 kapsel od puszki. R pakuje ręcznie. Jedna racja i jeden metal dają jedną konserwę w schowku. Przenieś ją do torby, żeby zjeść lub sprzedać. Na południu żyją jelenie. Polowanie daje do 3 mięsa w spiżarni. Zwierzyna odnawia się po 120 sekundach rozgrywki lub po ponownym wejściu.
 
-Lena ścina sosny i zanosi drewno z ziemi do obozu. Maja pracuje na polu, Leon przy kurniku, Jan w wędzarni. Ola i Igor obsługują kopalnię i hutę. Nina handluje przy SKL, Ada leczy przy MED. Przy obozie nad wodą kręci się koło młyńskie, a huta działa bez opału. Północ ma pierwszeństwo przed premią brzegu. Podczas gry pracownik musi dojść do stanowiska, przepracować od 5,625 do 9 sekund i dostarczyć partię do obozu. Składniki i wypłata schodzą przy dostawie. Brak drogi lub surowców zatrzymuje produkcję. Po wyjściu działa uproszczona symulacja offline bez sprawdzania tras. Zapis zachowuje wysłany towar Romana. Pozostali wznawiają niedokończoną pracę od początku.
+Lena ścina sosny i zanosi drewno z ziemi do obozu. Maja pracuje na polu, Leon przy kurniku, Jan w wędzarni. Ola i Igor obsługują kopalnię i hutę. Nina handluje przy SKL, Ada leczy przy MED. Przy obozie nad wodą kręci się koło młyńskie, a huta działa bez opału. Północ ma pierwszeństwo przed premią brzegu. Podczas gry pracownik musi dojść do stanowiska, przepracować od około 4,74 do 9 sekund i dostarczyć partię do obozu. Składniki i wypłata schodzą przy dostawie. Brak drogi lub surowców zatrzymuje produkcję. Po wyjściu działa uproszczona symulacja offline bez sprawdzania tras. Zapis zachowuje wysłany towar Romana. Pozostali wznawiają niedokończoną pracę od początku.
 
 P pozwala przyjąć do trójki dzieci, wybrać następcę (7), przeglądać kronikę (8) i oddać władzę dorosłemu potomkowi od 40 roku życia (9). Starsza postać traci sprawność. Rodzeństwo pozostaje w historii rodziny.
 

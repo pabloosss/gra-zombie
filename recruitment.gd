@@ -166,10 +166,10 @@ func choose(id,key):
 func draw(ui,id):
 	var v=g.village
 	var row=v.JOBS[id]
-	ui.draw_rect(Rect2(237,94,806,532),ui.BASE)
-	ui.face(298,154,row[1])
-	ui.txt(351,161,row[0]+"   /   "+("Ocalały" if visitor(id) else "Przydział pracy"),ui.PAPER,24)
-	ui.btn(870,128,140,"Zamknij",KEY_ESCAPE)
+	ui.draw_rect(Rect2(237,42,806,634),ui.BASE)
+	ui.face(298,101,row[1])
+	ui.txt(351,108,row[0]+"   /   "+("Ocalały" if visitor(id) else "Przydział pracy"),ui.PAPER,24)
+	ui.btn(870,81,140,"Zamknij",KEY_ESCAPE)
 	if visitor(id):
 		arrivals.draw(ui,id)
 		ui.txt(280,451,"Rolnictwo • pole i kurnik     /     Rzemiosło • wędzarnia, kopalnia, huta i konserwy",ui.SUB,16)
@@ -177,19 +177,19 @@ func draw(ui,id):
 		ui.btn(280,360,338,"Zaproś do osady",KEY_1,true)
 		ui.btn(641,360,338,"Zdrowie i sprzęt",KEY_5)
 	else:
-		ui.txt(280,211,arrivals.summary(id),ui.GREEN,16)
+		arrivals.cards(ui,id,278,149,728)
 		for i in ROLES.size():
 			var key=ROLES[i]
 			var x=278+(i%2)*368
-			var y=230+floori(i/2.0)*51
+			var y=270+floori(i/2.0)*51
 			var name=v.JOBS[key][2]
 			if not v.people.has(key): ui.txt(x+15,y+27,name+"   /   brak budynku",ui.SUB)
 			else:
 				var vacant=g.survivors.dead(key)
 				ui.btn(x,y,354,name+"   /   "+("wolne" if vacant else v.JOBS[key][0]),KEYS[i],vacant)
-		ui.btn(278,490,354,"Patrol obozu",KEY_P)
-		if g.modal!=KEY_R: ui.btn(646,490,354,"Zdrowie i sprzęt",KEY_Z)
-	ui.txt(280,579,g.talk.note if g.talk.note!="" or visitor(id) else "Zajęte stanowisko oznacza zamianę obowiązków.",ui.GOLD,16)
+		ui.btn(278,539,354,"Patrol obozu",KEY_P)
+		if g.modal!=KEY_R: ui.btn(646,539,354,"Zdrowie i sprzęt",KEY_Z)
+	ui.txt(280,629,g.talk.note if g.talk.note!="" or visitor(id) else "Zajęte stanowisko oznacza zamianę obowiązków.",ui.GOLD,16)
 
 var selected=""
 const ROSTER_KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_A,KEY_B,KEY_C]
@@ -246,5 +246,18 @@ func roster(ui):
 			continue
 		var s=g.survivors.state(id)
 		var hp="%d HP"%s.hp if s.bite<=0 else "Zakażenie %d s"%ceili(s.bite)
-		ui.btn(x,y,453,"%s  /  %s  /  %s  /  %s"%[row[0],row[2],hp,arrivals.speciality(id)],ROSTER_KEYS[i],true)
+		var area=Rect2(x,y,453,51)
+		var skill=arrivals.focus(id)
+		var tint=Color(arrivals.COLORS_XP[skill])
+		ui.draw_rect(area,Color("355052") if area.has_point(ui.get_local_mouse_position()) else ui.TILE)
+		ui.draw_rect(Rect2(x,y,4,51),tint)
+		ui.txt(x+13,y+30,OS.get_keycode_string(ROSTER_KEYS[i]),ui.GOLD,16)
+		ui.txt(x+40,y+21,row[0],ui.PAPER,16,100)
+		ui.txt(x+40,y+41,hp,ui.SUB if s.bite<=0 else Color("ff8866"),13,112)
+		ui.txt(x+156,y+21,row[2],ui.PAPER,15,116)
+		ui.txt(x+156,y+41,arrivals.speciality(id),ui.SUB,13,116)
+		ui.txt(x+283,y+21,"%s   %d"%[arrivals.SKILLS[skill],arrivals.stats(id)[skill]],tint,14)
+		ui.draw_rect(Rect2(x+283,y+33,151,5),ui.BASE)
+		ui.draw_rect(Rect2(x+283,y+33,151*arrivals.fraction(id,skill),5),tint)
+		ui.hits.append([area,ROSTER_KEYS[i]])
 	ui.txt(170,619,"Żółty plus na mapie oznacza ocalałego. Zaproś go osobiście klawiszem E.",ui.GOLD,16)

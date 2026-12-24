@@ -164,6 +164,8 @@ func move(id,goal,dt,activity,working=false,carrying=false,face=null):
 	if before.distance_to(goal)>.08:
 		g.walk(body,g.district.steer(body,goal),dt*g.recruit.arrivals.speed(id)*(3.12 if g.survivors.state(id).boots else 2.35))
 	var walking=before.distance_squared_to(body.position)>.000001
+	if walking and id not in ["shop","doctor"] and (activity!="F • Przydziel" and activity!="Pełny schowek"):
+		g.recruit.arrivals.gain(id,4,before.distance_to(body.position)*.22)
 	if not walking and face!=null and body.position.distance_to(face)>.05: body.look_at(face)
 	npc.phase+=dt*(10 if walking else (6 if working else 2))
 	var cycle=sin(npc.phase)
@@ -193,6 +195,7 @@ func lumber(dt):
 	if g.cargo:
 		if move("wood",home,dt,"Niesie drewno",false,true):
 			g.stash+=1
+			g.recruit.arrivals.gain("wood",2,3)
 			g.cargo=false
 			g.save_game()
 		return
@@ -298,6 +301,7 @@ func tick(dt):
 				if d.eta>0:
 					if move(id,market+Vector3.BACK*1.6,dt,"Dostawa • "+d.order,false,true,market):
 						g.settlement.complete(e)
+						g.recruit.arrivals.gain(id,4,8)
 						npc.box.hide()
 				elif move(id,point,dt,"Czeka na ładunek" if d.contract else "O • Kontrakt",false,false,site.position):
 					g.settlement.dispatch(e)
@@ -330,6 +334,7 @@ func produce(id,site,point,status,dt):
 		if move(id,point,dt,text+" • %d s"%ceili((WORK-npc.worked)/rate) if close else "Idzie do pracy",close,false,site.position):
 			npc.worked+=dt*rate
 		if npc.worked>=WORK and id=="field" and e.rows[npc.row]<3:
+			g.recruit.arrivals.gain(id,0,10)
 			e.rows[npc.row]=3
 			e.growth[npc.row]=g.economy.GROW
 			e.next_row=(npc.row+1)%5
@@ -344,6 +349,7 @@ func produce(id,site,point,status,dt):
 			if e.rows[npc.row]==4:
 				e.rows[npc.row]=0
 				e.crops+=g.economy.yield_size()
+				g.recruit.arrivals.gain(id,0,15)
 			npc.row=-1
 		"pen":
 			e.crops-=1
@@ -352,6 +358,8 @@ func produce(id,site,point,status,dt):
 			e.caps-=g.economy.WAGE
 			g.economy._smoke()
 		_: g.settlement.perform(id,e)
+	if id=="pen": g.recruit.arrivals.gain(id,0,12)
+	elif id!="field": g.recruit.arrivals.gain(id,3,12)
 	npc.delivered+=1
 	npc.worked=0
 	npc.box.hide()

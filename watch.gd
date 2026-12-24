@@ -108,6 +108,7 @@ func tick(dt):
 		if old<.34 and npc.beat>=.34:
 			if ranged: s.ammo-=1
 			g.net._apply_hit(best,2 if ranged or s.blade else 1,at)
+			g.recruit.arrivals.gain(id,1,12 if g.enemies.has(best) else 20)
 			if at.distance_to(g.hero.position)<10: g.impact.sound(3 if ranged else 1)
 			if not g.enemies.has(best):
 				dangers.erase(best)
