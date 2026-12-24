@@ -6,6 +6,7 @@ var people={}
 var plots={}
 var time=0.0
 var tree_id=-1
+var follower=""
 var stacks=[]
 var wheel
 var flames=[]
@@ -230,7 +231,13 @@ func tick(dt):
 		var home=people[id].home
 		move(id,home+Vector3.RIGHT*(.58*sin(time*.78)),dt,"K • Handel" if id=="shop" else "N • Leczenie",false,false,home+Vector3.BACK*3)
 	if not g.base: return
-	lumber(dt)
+	if follower!="":
+		var person=people[follower]
+		var pos=person.body.position
+		var goal=g.hero.position
+		if pos.distance_to(goal)<1.42 and g.clear_path(pos,goal): goal=pos
+		move(follower,goal,dt,"Idę z tobą",false,g.cargo if follower=="wood" else person.box.visible,g.hero.position)
+	if follower!="wood": lumber(dt)
 	var e=g.economy.data
 	var d=g.settlement.data
 	for n in stacks.size(): stacks[n].visible=g.stash>n
@@ -242,6 +249,9 @@ func tick(dt):
 		var site=g.buildings[id] if g.buildings.has(id) else plots[id]
 		var point=site.to_global(Vector3(0,0,1.84))
 		if not people.has(id): create(id,point if id=="depot" else g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48)))
+		if follower==id:
+			if site.has_node("Smoke"): site.get_node("Smoke").hide()
+			continue
 		var npc=people[id]
 		var status=""
 
@@ -346,6 +356,7 @@ func enabled(id):
 	return {"pen":e.keeper,"field":e.farmer,"wood":g.job,"smokehouse":e.auto,"mine":d.miner,"forge":d.smith,"depot":d.contract,"cans":d.packer}.get(id,false)
 
 func assign(id):
+	if follower==id: follower=""
 	match id:
 		"wood": g.command(KEY_F)
 		"field": g.notify(g.farm.toggle())
@@ -356,11 +367,13 @@ func assign(id):
 
 func closest():
 	var id=""
-	var best=2.5
+	var best=4.0
 	for key in people:
 		var p=people[key].body.position
 		var distance=p.distance_to(g.hero.position)
-		if distance<best and g.clear_path(g.hero.position,p):
+		var forward=Vector3.FORWARD.rotated(Vector3.UP,g.yaw)
+		var score=distance+.72*(1.0-forward.dot(g.hero.position.direction_to(p)))
+		if distance<2.5 and score<best and g.clear_path(g.hero.position,p):
 			id=key
-			best=distance
+			best=score
 	return id

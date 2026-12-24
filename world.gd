@@ -21,6 +21,7 @@ var economy=preload("res://economy.gd").new()
 var family=preload("res://family.gd").new()
 var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
+var talk=preload("res://talk.gd").new()
 var council=preload("res://council.gd").new()
 var info=Label.new()
 var pause_menu=preload("res://pause_menu.gd").new()
@@ -199,6 +200,7 @@ func _ready():
 	info.add_theme_font_size_override("font_size",17)
 	info.visible=false
 	add_child(council)
+	talk.g=self
 	council.g=self
 	council.size=Vector2(1280,720)
 	council.hide()
@@ -243,7 +245,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -270,6 +272,7 @@ func restore():
 		safe=clampf(record.get("protection",safe),0,35)
 		var pin=record.get("pin",[])
 		if pin.size()==2: atlas.set_pin(Vector3(pin[0],0,pin[1]))
+		talk.quests=record.get("quests",{})
 		roadside.ready=record.get("roadside",{})
 		cargo=record.get("cargo",false)
 		record_stats.merge(record.get("record_stats",{}),true)
@@ -399,6 +402,9 @@ func refresh_buildings():
 			buildings[k]=Structures.build(self,k,p)
 
 func command(key):
+	if modal==KEY_T:
+		talk.choose(key)
+		return
 	if key==KEY_F4:
 		if net._peer:
 			notify("F9 • Najpierw rozłącz LAN")
@@ -598,6 +604,7 @@ func command(key):
 	save_game()
 
 func die():
+	village.follower=""
 	encounters.reset()
 	dead=true
 	procedure=0
@@ -920,7 +927,7 @@ func update_view():
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
 	sights.queue_redraw()
-	if procedure>0 or modal in [KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
+	if procedure>0 or modal in [KEY_T,KEY_ESCAPE,KEY_G,KEY_Y,KEY_X,KEY_U,KEY_P,KEY_O,KEY_I]: hint.hide()
 	else: hint.show()
 	var hour=fmod(8+clock/75,24)
 	var daylight=clampf(minf(hour-5,21-hour)/2.0,0,1)

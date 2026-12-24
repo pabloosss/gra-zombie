@@ -12,6 +12,7 @@ func _draw():
 		draw_circle(center,3.8,Color("141a1a"))
 		draw_circle(center,2.4,Color("fff3db"))
 		belt()
+		game.talk.tracker(self)
 		warnings()
 		target_meter()
 		guide()
@@ -52,8 +53,10 @@ func belt():
 		var count=inv.count(id)
 		draw_rect(Rect2(pos,Vector2(84,62)),Color("112125ed"))
 		draw_rect(Rect2(pos,Vector2(84,3)),Color("7bd0ad") if count else Color("4b5c5b"))
-		readout(pos+Vector2(0,25),"%d    ×%d"%[i+1,count],84,Color("f1c282") if count else Color("849795"))
-		readout(pos+Vector2(0,49),inv.ITEMS[id][0],84,Color("eee7d4") if count else Color("849795"),13)
+		preload("res://icons.gd").paint(self,id,pos+Vector2(39,23),.78,count>0)
+		readout(pos+Vector2(1,21),str(i+1),17,Color("f1c282"),13)
+		readout(pos+Vector2(56,24),"×%d"%count,28,Color("eee7d4"),12)
+		readout(pos+Vector2(0,55),inv.ITEMS[id][0],84,Color("eee7d4") if count else Color("849795"),13)
 
 func farm_progress():
 	var f=game.farm

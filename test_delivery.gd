@@ -18,7 +18,25 @@ func go():
 	assert(d.delivered>=1)
 	g.hero.position=v.people.mine.body.position
 	g.command(KEY_E)
+	assert(g.modal==KEY_T and g.talk.who=="mine")
+	g.command(KEY_2)
+	var purse=e.caps
+	g.inv.bag.bandage=2
+	g.command(KEY_2)
+	g.command(KEY_2)
+	assert(e.caps==purse+8 and g.inv.count("bandage")==0)
+	g.command(KEY_1)
 	assert(not d.miner)
+	g.command(KEY_E)
+	g.command(KEY_4)
+	assert(v.follower=="mine")
+	var start=g.hero.position
+	g.hero.position+=Vector3.BACK*4
+	for i in 60: g.work(.05)
+	assert(v.people.mine.body.position.distance_to(start)>2)
+	g.talk.open("mine")
+	g.command(KEY_4)
+	assert(v.follower=="")
 	var ore=d.ore
 	for i in 300: g.work(.05)
 	assert(d.ore<=ore)

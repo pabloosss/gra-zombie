@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.12
+# Dorzecze · prototyp 0.13
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -11,7 +11,7 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 ## Pierwsze minuty
 
 - Idź od startu prosto do asfaltu. Pomarańczowy plecak leży po prawej. Podnieś go przez E i załóż w I. Wzdłuż drogi znajdziesz też wodę, konserwy i apteczki. Zapasy odnawiają się po 180 sekundach.
-- Podejdź do pracownika i naciśnij E, żeby zmienić przydział. Jeśli obok jest kilka obiektów, wybierz czynność kółkiem myszy. Przy Ninie otworzysz handel, przy Adzie kartę zdrowia.
+- Podejdź do pracownika i naciśnij E, żeby porozmawiać. Wybierz 1, aby zmienić przydział, 2, aby przyjąć lub oddać jednorazowe zlecenie, 3, aby oznaczyć stanowisko, albo 4, żeby pracownik poszedł za tobą. Ponowne 4 odsyła go do pracy. Towarzyszyć może jedna osoba do końca sesji lub śmierci. W tym czasie jej praca stoi. Jeśli obok jest kilka obiektów, wybierz czynność kółkiem myszy. Przy Ninie otworzysz handel, przy Adzie kartę zdrowia. Kółkiem wybierz ich rozmowę ze zleceniem. HUD pokazuje pierwsze aktywne zlecenie.
 - F4 pozwala sprawdzić pełną osadę bez zbierania surowców. Po zamknięciu paneli obserwuj pracowników przez 20 sekund, potem sprawdź zapasy w G i O.
 
 ## Uruchomienie
@@ -118,7 +118,7 @@ Postać i zombie uwzględniają ściany domów oraz wraki. Część dekoracji na
 
 Test walki, obrony, interakcji i menu uruchom przez `godot --headless --script test_survival.gd`. Tryb bez okna pomija odtwarzanie efektów dźwiękowych. Pozostałe testy to `godot --headless --script test_homestead.gd`, `godot --headless --script test_housing.gd` oraz `godot --headless --script test_pack_controls.gd`.
 
-Test dostaw, blokady drogi, wypłat i zbierania zapasów uruchom przez `godot --headless --script test_delivery.gd`.
+Test rozmów uruchom przez `godot --headless --script test_talk.gd`. Test dostaw, blokady drogi, wypłat i zbierania zapasów uruchom przez `godot --headless --script test_delivery.gd`.
 
 Sprawdź też `godot --headless --script test_village.gd`, `godot --headless --script test_showcase.gd` i `godot --headless --script test_forest.gd`. Test wymiany uruchom w dwóch terminalach jak test LAN poniżej, zamieniając nazwę skryptu na `test_trade.gd`.
 

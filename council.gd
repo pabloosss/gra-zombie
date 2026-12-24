@@ -10,7 +10,7 @@ var hits=[]
 var current=0
 
 func sync():
-	visible=g.modal in [KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
+	visible=g.modal in [KEY_T,KEY_G,KEY_O,KEY_P,KEY_U,KEY_Y,KEY_X]
 	if not visible: return
 	if current!=g.modal:
 		current=g.modal
@@ -54,6 +54,9 @@ func _draw():
 	hits.clear()
 	if not g: return
 	draw_rect(Rect2(0,0,1280,720),Color("081416cc"))
+	if current==KEY_T:
+		g.talk.draw(self)
+		return
 	draw_rect(Rect2(64,46,1152,618),BASE)
 	draw_rect(Rect2(64,46,1152,4),GOLD)
 	var e=g.economy.data

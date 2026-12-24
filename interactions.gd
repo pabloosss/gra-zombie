@@ -41,9 +41,9 @@ func refresh():
 		var title={"shop":"Handel","doctor":"Leczenie","wood":"Zmień pracę"}.get(person,g.village.JOBS[person][2])
 		if person in ["shop","doctor"]:
 			option(person,g.village.JOBS[person][0]+" • "+title,g.command.bind(key))
+			option("talk"+person,"Rozmawiaj • "+g.village.JOBS[person][0],g.talk.open.bind(person))
 		else:
-			var action="Wstrzymaj" if g.village.enabled(person) else "Uruchom"
-			option(person,"%s • %s • %s"%[g.village.JOBS[person][0],action,title if person!="wood" else "Wyrąb"],g.village.assign.bind(person))
+			option(person,"Rozmawiaj • "+g.village.JOBS[person][0],g.talk.open.bind(person))
 			if g.village.people[person].body.position.distance_to(g.hero.position)<1.3:
 				actions.push_front(actions.pop_back())
 	var site=g.district.site(g.hero.position)

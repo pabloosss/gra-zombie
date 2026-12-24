@@ -124,38 +124,7 @@ func _gui_input(event):
 				return
 
 func glyph(k,p,c):
-	draw_set_transform(p)
-	match k:
-		"saw":
-			draw_rect(Rect2(-21,-7,11,15),GOLD,false,3)
-			draw_rect(Rect2(-10,-6,30,10),c)
-			for i in 6: draw_line(Vector2(-9+i*5,4),Vector2(-7+i*5,8),c,2)
-		"bandage","kit":
-			draw_rect(Rect2(-4,-13,8,26),c)
-			draw_rect(Rect2(-13,-4,26,8),c)
-			if k=="kit": draw_rect(Rect2(-20,-16,40,32),c,false,2)
-		"water","filter":
-			draw_rect(Rect2(-9,-10,18,24),c,false,2)
-			draw_rect(Rect2(-5,-16,10,5),c)
-			draw_rect(Rect2(-6,0,12,11),Color("77c8df"))
-		"food","can":
-			draw_rect(Rect2(-13,-12,26,25),c)
-			for y in [-9,7]: draw_line(Vector2(-13,y),Vector2(13,y),INK,2)
-		"wood","scrap","cloth":
-			for i in 3:
-				draw_line(Vector2(-15,1+i*6),Vector2(14,-12+i*6),c,4)
-		"pack","vest":
-			draw_rect(Rect2(-14,-12,28,28),c,false,3)
-			draw_rect(Rect2(-9,2,18,9),c)
-			draw_rect(Rect2(-7,-17,14,6),c,false,2)
-			if k=="vest": draw_line(Vector2(0,-12),Vector2(0,16),INK,3)
-		"boots":
-			draw_rect(Rect2(-11,-15,14,27),c)
-			draw_rect(Rect2(-11,4,27,9),c)
-		"blade":
-			draw_line(Vector2(-10,14),Vector2(6,-15),c,4)
-			draw_rect(Rect2(1,-13,16,11),c)
-	draw_set_transform(Vector2.ZERO)
+	preload("res://icons.gd").paint(self,k,p,1.0,c!=MUTED)
 
 var portrait=preload("res://portrait.gd").new()
 var confirm=""
@@ -315,7 +284,9 @@ func _draw():
 		5: health()
 		6: statistics()
 		0:
-			line(746,213,inv.ITEMS[item][0],GOLD,24)
+			preload("res://icons.gd").paint(self,item,Vector2(787,188),1.9)
+			line(842,192,inv.ITEMS[item][0],GOLD,24)
+			line(842,218,"W plecaku   ×%d"%inv.count(item),MINT,15)
 			line(746,251,inv.ITEMS[item][2],TEXT,16)
 			line(746,286,"%d g / szt.     •     W schowku  %d"%[inv.ITEMS[item][1],inv.stored(game,item)],MUTED)
 			if item not in ["wood","cloth","scrap"]:
@@ -340,6 +311,7 @@ func _draw():
 			for k in inv.RECIPES:
 				var parts=[]
 				for id in inv.RECIPES[k]: parts.append("%s %d/%d"%[inv.ITEMS[id][0],inv.count(id)+(inv.stored(game,id) if game.near_storage() else 0),inv.RECIPES[k][id]])
+				preload("res://icons.gd").paint(self,k,Vector2(1212,y+20),.82)
 				button(746,y,148,inv.ITEMS[k][0],action.bind("make",k))
 				line(911,y+25,", ".join(parts),MINT if inv.ingredients(k,game) else Color("ee9975"),14)
 				y+=53
@@ -355,6 +327,7 @@ func _draw():
 			line(746,196,"Kupiec • %d kapsli"%game.economy.data.budget if game.can_trade() else "Wejdź do SKL lub podejdź do obozu",MINT)
 			var y=212
 			for k in inv.PRICE:
+				preload("res://icons.gd").paint(self,k,Vector2(1164,y+20),.85)
 				button(746,y,390,"Kup   %s    /    %d kapsli"%[inv.ITEMS[k][0],inv.PRICE[k]],action.bind("buy",k))
 				y+=43
 			line(746,489,"Wybierz przedmiot z plecaka, aby sprzedać",MUTED,16)
