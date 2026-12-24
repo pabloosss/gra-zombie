@@ -13,6 +13,9 @@ func refresh():
 	if loot>=0:
 		var row=g.inv.drops[loot]
 		option("drop","Podnieś %s ×%d"%[g.inv.ITEMS[row[0]][0],row[1]],pickup)
+	for i in g.frontier.chests:
+		if g.frontier.near(i) and g.frontier.chests[i].visible:
+			option("outpost","Przeszukaj • "+g.frontier.NAMES[i],g.frontier.take.bind(i))
 	var spot=g.roadside.nearby()
 	if spot>=0:
 		var item=g.roadside.SPOTS[spot][0]

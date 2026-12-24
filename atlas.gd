@@ -11,6 +11,10 @@ func _draw():
 	draw_rect(Rect2(26,26,468,468),Color("447a7988"),false,62)
 	draw_rect(Rect2(26,26,468,162),Color("796853"))
 	draw_rect(Rect2(26,193,468,27),Color("454b48"))
+	for path in world.frontier.paths:
+		var pts=PackedVector2Array()
+		for p in path: pts.append(point(Vector3(p.x,0,p.y)))
+		if pts.size()>1: draw_polyline(pts,Color("d4ae71"),5)
 	for t in world.trees:
 		if not t.visible: continue
 		draw_circle(point(t.position),7,Color("284739"))
@@ -19,6 +23,10 @@ func _draw():
 			var p=point(animal.body.position)
 			draw_line(p-Vector2(4,4),p+Vector2(4,4),Color("fff3db"),3)
 			draw_line(p-Vector2(-4,4),p+Vector2(-4,4),Color("fff3db"),3)
+	for i in world.frontier.chests:
+		var center=point(world.frontier.sites[str(i)])
+		draw_rect(Rect2(center-Vector2(45,11),Vector2(90,22)),Color("162b31"))
+		draw_string(ThemeDB.fallback_font,center+Vector2(-45,5),world.frontier.NAMES[i],HORIZONTAL_ALIGNMENT_CENTER,90,13,Color("ffda85" if world.frontier.chests[i].visible else "8fa59c"))
 	for p in world.cars:
 		draw_rect(Rect2(point(p)-Vector2(12,5),Vector2(24,10)),Color("c88055"))
 	for z in world.enemies:

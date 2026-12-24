@@ -243,6 +243,12 @@ static func pistol(parent:Node3D):
 	block(gun,Vector3(0,.1,-.077),Vector3(.065,.037,.27),"66717a")
 	block(gun,Vector3(0,-.013,0),Vector3(.055,.175,.08),"242628").rotation.x=-.22
 	block(gun,Vector3(0,.126,-.17),Vector3(.011,.013,.024),"e3b571")
+	var flash=joint(gun,Vector3(0,.083,-.264),"Flash")
+	flash.hide()
+	for i in 2:
+		var ray=block(flash,Vector3.ZERO,Vector3(.158,.033,.138),"ffda71")
+		ray.rotation.z=.78+PI*.5*i
+		ray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return gun
 
 static func outfit(body,g):

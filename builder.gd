@@ -93,6 +93,8 @@ func check():
 	if abs(p.x)+r>25 or abs(p.z)+r>25: return "Poza lądem"
 	if g.base and p.distance_to(g.base.position)>15: return "Za daleko od obozu"
 	if g.base and p.distance_to(g.base.position)<2.65+r: return "Za blisko namiotu"
+	for site in g.frontier.sites.values():
+		if abs(site.x-p.x)<2.5+r and abs(site.z-p.z)<2+r: return "Zajęte przez placówkę"
 	for h in g.district.HOUSES:
 		if abs(h.x-p.x)<3+r and abs(h.z-p.z)<2.6+r: return "Budynek na drodze"
 	for car in g.cars:

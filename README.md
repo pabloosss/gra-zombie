@@ -1,4 +1,4 @@
-# Dorzecze · prototyp 0.13
+# Dorzecze · prototyp 0.14
 
 Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 52 m. Gra działa lokalnie i ma eksperymentalny tryb LAN.
 
@@ -7,6 +7,13 @@ Rozbij obóz, uruchom wędzarnię i przygotuj następcę. Testowa mapa ma 52 × 
 ![Osada pokazowa w Dorzeczu](docs/osada12.jpg)
 
 *Render geometrii osady w Blenderze. Godot ma własne oświetlenie, efekty, roślinność, napisy i interfejs.*
+
+## Obrona osady i wyprawy
+
+- **F4 → F6** uruchamia najazd w osadzie pokazowej i kończy osłonę. W zwykłej grze pierwszy najazd może nastąpić po 100 sekundach aktywnej gry z obozem bez osłony. Kolejne mają co najmniej 120 sekund odstępu.
+- Mieszkańcy osady przerywają pracę, gdy zombie podejdą na 11,5 m od namiotu. Do jednego celu rusza do dwóch obrońców. Po walce wracają do obowiązków. Nina i Ada pozostają przy swoich punktach. NPC nie odnoszą jeszcze ran. Napastnik, który utrzyma się 5 sekund przy namiocie, może zniszczyć jedną rację. W LAN obroną kieruje host, postacie pracowników pozostają lokalne.
+- **M** pokazuje trzy dodatkowe miejsca i drogi dojścia. W tartaku znajdziesz drewno i złom, w szklarni żywność i wodę, w radiostacji apteczkę i złom. Podejdź do skrzyni z żółtą pokrywą i naciśnij **E**. Zapasy odnawiają się po 180 sekundach. Na starych zapisach gra szuka wolnego terenu dla nowych punktów.
+- Test obrony i wypraw uruchom przez `godot --headless --script test_watch.gd`.
 
 ## Pierwsze minuty
 
@@ -46,6 +53,13 @@ Wciśnij **B**. Najedź na kartę, żeby zobaczyć model 3D. Kliknij, aby rozpoc
 - Przy kilku czynnościach w jednym miejscu przełączaj je kółkiem myszy. E wykonuje podświetloną czynność. Przy skrzyniach i wrakach działa również L.
 - Otwórz M, kliknij LPM na lądzie i zamknij mapę. Strzałka pokazuje następny odcinek trasy. Odległość do celu jest podana w linii prostej. PPM na mapie usuwa cel. Trasa korzysta z siatki nawigacji, która omija ściany, zamknięte drzwi i wraki.
 - Esc podczas gry otwiera ustawienia czułości myszy, pola widzenia, kołysania kamery i cieni. Możesz też zapisać grę. W LAN menu nie zatrzymuje wspólnych przeciwników.
+
+## Obrona osady i wyprawy
+
+- **F4 → F6** uruchamia najazd w osadzie pokazowej i kończy osłonę. W zwykłej grze pierwszy najazd może nastąpić po 100 sekundach aktywnej gry z obozem bez osłony. Kolejne mają co najmniej 120 sekund odstępu.
+- Mieszkańcy osady przerywają pracę, gdy zombie podejdą na 11,5 m od namiotu. Do jednego celu rusza do dwóch obrońców. Po walce wracają do obowiązków. Nina i Ada pozostają przy swoich punktach. NPC nie odnoszą jeszcze ran. Napastnik, który utrzyma się 5 sekund przy namiocie, może zniszczyć jedną rację. W LAN obroną kieruje host, postacie pracowników pozostają lokalne.
+- **M** pokazuje trzy dodatkowe miejsca i drogi dojścia. W tartaku znajdziesz drewno i złom, w szklarni żywność i wodę, w radiostacji apteczkę i złom. Podejdź do skrzyni z żółtą pokrywą i naciśnij **E**. Zapasy odnawiają się po 180 sekundach. Na starych zapisach gra szuka wolnego terenu dla nowych punktów.
+- Test obrony i wypraw uruchom przez `godot --headless --script test_watch.gd`.
 
 ## Pierwsze minuty
 

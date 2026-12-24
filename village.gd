@@ -137,6 +137,8 @@ func place_plot(id):
 				p=(g.base.position+Vector3.RIGHT.rotated(Vector3.UP,n*TAU/40)*radius).snapped(Vector3(.5,1,.5))
 				if maxf(absf(p.x),absf(p.z))>22 or g.district.blocked(p) or p.distance_to(market)<4: continue
 				var ok=true
+				for outpost in g.frontier.sites.values():
+					if outpost.distance_to(p)<5: ok=false
 				for h in g.district.HOUSES:
 					if h.distance_to(p)<6: ok=false
 				for other in g.buildings.values()+plots.values()+g.walls+g.builder.home.units:
@@ -231,13 +233,13 @@ func tick(dt):
 		var home=people[id].home
 		move(id,home+Vector3.RIGHT*(.58*sin(time*.78)),dt,"K • Handel" if id=="shop" else "N • Leczenie",false,false,home+Vector3.BACK*3)
 	if not g.base: return
-	if follower!="":
+	if follower!="" and not g.watch.guards.has(follower):
 		var person=people[follower]
 		var pos=person.body.position
 		var goal=g.hero.position
 		if pos.distance_to(goal)<1.42 and g.clear_path(pos,goal): goal=pos
 		move(follower,goal,dt,"Idę z tobą",false,g.cargo if follower=="wood" else person.box.visible,g.hero.position)
-	if follower!="wood": lumber(dt)
+	if follower!="wood" and not g.watch.guards.has("wood"): lumber(dt)
 	var e=g.economy.data
 	var d=g.settlement.data
 	for n in stacks.size(): stacks[n].visible=g.stash>n
@@ -249,7 +251,7 @@ func tick(dt):
 		var site=g.buildings[id] if g.buildings.has(id) else plots[id]
 		var point=site.to_global(Vector3(0,0,1.84))
 		if not people.has(id): create(id,point if id=="depot" else g.base.to_global(Vector3((LANES.find(id)-2.5)*.88,0,1.48)))
-		if follower==id:
+		if follower==id or g.watch.guards.has(id):
 			if site.has_node("Smoke"): site.get_node("Smoke").hide()
 			continue
 		var npc=people[id]

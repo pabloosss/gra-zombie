@@ -22,6 +22,8 @@ var family=preload("res://family.gd").new()
 var net=preload("res://network.gd").new()
 var atlas=preload("res://atlas.gd").new()
 var talk=preload("res://talk.gd").new()
+var frontier=preload("res://frontier.gd").new()
+var watch=preload("res://watch.gd").new()
 var council=preload("res://council.gd").new()
 var info=Label.new()
 var pause_menu=preload("res://pause_menu.gd").new()
@@ -65,6 +67,7 @@ var record_stats={"kills":0,"shots":0,"distance":0.0,"seconds":0.0}
 var dead=false
 var cooldown=0.0
 var swing=0.0
+var flash_time=0.0
 var harvest=0.0
 var wave=35.0
 var axe:Node3D
@@ -200,6 +203,7 @@ func _ready():
 	info.add_theme_font_size_override("font_size",17)
 	info.visible=false
 	add_child(council)
+	watch.g=self
 	talk.g=self
 	council.g=self
 	council.size=Vector2(1280,720)
@@ -216,6 +220,7 @@ func _ready():
 	if showcase: preload("res://showcase.gd").populate(self)
 	else: restore()
 	roadside.setup(self)
+	frontier.setup(self)
 	if bite>0 or inv.bleeding: safe=0
 	for p in [Vector3(10,0,-7),Vector3(-14,0,9),Vector3(19,0,15)]:
 		spawn(p)
@@ -245,7 +250,7 @@ func save_game():
 	var legacy=[base!=null,p.x,p.z,stash,job,dead,bite,hero.get_node("Left").visible,wood,hero.position.x,hero.position.z]
 	var positions=[]
 	for w in walls: positions.append([w.position.x,w.position.z,w.rotation.y,w.get_meta("strength",8)])
-	writer.submit(save_path,JSON.stringify({"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
+	writer.submit(save_path,JSON.stringify({"frontier":frontier.snapshot(),"quests":talk.quests,"version":10,"roadside":roadside.ready,"camera":[pause_menu.sensitivity,cam.fov,pause_menu.sway],"protection":safe,"pin":[atlas.marker.x,atlas.marker.z] if atlas.marker!=null else [],"modules":builder.home.snapshot(),"cargo":cargo,"forest":forest.changes,"record_stats":record_stats,"layout":builder.snapshot(),"camp_yaw":base.rotation.y if base else 0,"settlement":settlement.data,"ready":district.ready_at,
 		"gear":[sidearm,reserve,magazine,firing,leg_lost,prosthesis,wound,low],"inventory":inv.serialize(),"core":legacy,"economy":economy.data,
 		"family":family.data,"time":Time.get_unix_time_from_system(),"walls":positions,
 		"stats":[hp,hunger,thirst,inv.count("water"),inv.count("scrap"),inv.count("bandage"),clock,refill]}))
@@ -272,6 +277,7 @@ func restore():
 		safe=clampf(record.get("protection",safe),0,35)
 		var pin=record.get("pin",[])
 		if pin.size()==2: atlas.set_pin(Vector3(pin[0],0,pin[1]))
+		frontier.restore(record.get("frontier",{}))
 		talk.quests=record.get("quests",{})
 		roadside.ready=record.get("roadside",{})
 		cargo=record.get("cargo",false)
@@ -404,6 +410,9 @@ func refresh_buildings():
 func command(key):
 	if modal==KEY_T:
 		talk.choose(key)
+		return
+	if key==KEY_F6 and showcase and not modal and not dead:
+		watch.raid()
 		return
 	if key==KEY_F4:
 		if net._peer:
@@ -628,6 +637,7 @@ func walk(actor:Node3D,target:Vector3,step:float):
 
 func work(dt):
 	forest.tick(dt)
+	watch.tick(dt)
 	village.tick(dt)
 	farm.refresh(dt)
 
@@ -712,6 +722,7 @@ func shoot():
 	record_stats.shots+=1
 	impact.sound(3)
 	magazine-=1
+	flash_time=.055
 	noise_timer=8
 	var nearest=32.0
 	var victim=null
@@ -721,7 +732,7 @@ func shoot():
 		if distance<0 or distance>=nearest: continue
 		var delta=offset+cam.basis.z*distance
 		if Vector2(delta.x,delta.z).length()>.51 or absf(delta.y)>.94: continue
-		if clear_path(hero.position,z.position) and clear_path(cam.position,z.position):
+		if clear_path(hero.position,z.position) and clear_path(cam.position,z.position) and not encounters.between(hero.position,z.position):
 			victim=z
 			nearest=distance
 	if wildlife.target(true,nearest): return
@@ -746,16 +757,20 @@ func strike(victim,amount,gunshot):
 func melee():
 	var victim:Node3D
 	var radius=2.65
+	var best=4.0
 	for z in enemies:
 		var dist=hero.position.distance_to(z.position)
-		if dist<radius and (dist<.25 or (-hero.basis.z).dot(hero.position.direction_to(z.position))>.45) and clear_path(hero.position,z.position):
+		var dot=(-hero.basis.z).dot(hero.position.direction_to(z.position))
+		var score=dist+(1.0-dot)*1.7
+		if dist<radius and score<best and (dist<.25 or dot>.45) and clear_path(hero.position,z.position) and not encounters.between(hero.position,z.position):
 			victim=z
-			radius=dist
+			best=score
 	if victim: strike(victim,2 if inv.equipped.has("blade") else 1,false)
 	elif wildlife.target(false,radius): safe=0
 	else: forest.chop()
 
 func fight(dt):
+	flash_time=maxf(0,flash_time-dt)
 	noise_timer=maxf(0,noise_timer-dt)
 	swing=maxf(0,swing-dt)
 	axe.rotation.y=sin(PI*swing/swing_length)*1.3
@@ -785,18 +800,21 @@ func fight(dt):
 
 func advance_horde(dt):
 	for z in enemies:
+		if not net.is_guest(): z.set_meta("moving",false)
 		if z.has_meta("stun") and z.get_meta("stun")>0:
 			z.set_meta("stun",maxf(0,z.get_meta("stun")-dt))
 			continue
 		if not net.is_guest():
 			z.set_meta("siege",false)
-			var target=net.nearest_target(z.position,hero.position)
+			var target=watch.target(z,net.nearest_target(z.position,hero.position))
 			var dist=z.position.distance_to(target)
 			if dist<(37 if noise_timer>0 else 16):
 				var goal=district.steer(z,target)
 				if encounters.intercept(z,goal,dt): continue
 				z.set_meta("bash",0.0)
-				if dist>1: walk(z,goal,dt*.81)
+				if dist>1:
+					z.set_meta("moving",goal.distance_to(z.position)>.01)
+					walk(z,goal,dt*.81)
 
 func _physics_process(dt):
 	writer.poll()
@@ -821,6 +839,7 @@ func _physics_process(dt):
 			return
 		clock+=dt
 		roadside.sync()
+		frontier.sync()
 		family.tick(dt)
 		if base:
 			economy.tick(dt,true)
@@ -869,7 +888,13 @@ func _physics_process(dt):
 
 func update_view():
 	var step=sin(stride) if moving else 0.0
+	var elapsed=swing_length-swing
 	var hit=sin(PI*swing/swing_length)
+	var wind=sin(PI*clampf(elapsed/.13,0,1))
+	if not firing:
+		hit=smoothstep(.072,.18,elapsed)*(1.0-smoothstep(.18,swing_length,elapsed))
+	else:
+		hit=sin(PI*clampf(elapsed/.17,0,1))*.095
 	if farm.gesture>0: hit=sin(PI*farm.gesture/.38)
 	var first=view==2
 	gun.visible=firing
@@ -903,15 +928,18 @@ func update_view():
 			cam.position=p
 	hero.visible=not first and cam.position.distance_to(eye)>.62
 	grip.visible=not hero.visible
+	for weapon in [gun,gun_tpp]:
+		weapon.get_node("Flash").visible=flash_time>0 and firing
 	grip.position=Vector3(.29+step*.009-hit*.31,-.224+absf(step)*.012+hit*.05,-.51-hit*.16)
-	grip.rotation=Vector3(-hit*.89,-hit*.34,-.24+hit*.75)
+	grip.rotation=Vector3(wind*.52-hit*1.04,-hit*.55,-.24+hit*.92-wind*.31)
+	grip.position+=Vector3(.085,.062,.047)*wind
 	if firing:
 		grip.rotation=Vector3(hit,0,0)
 		grip.position=Vector3(.155,-.185,-.46+hit)
 	hero.get_node("LegL").rotation.x=step*.55
 	hero.get_node("LegR").rotation.x=-step*.55
 	hero.get_node("Left").rotation.x=.12-step*.34
-	hero.get_node("Right").rotation.x=1.42 if firing else .32+step*.16+hit*1.25
+	hero.get_node("Right").rotation.x=1.42+hit*2 if firing else .32+step*.16+wind*1.71+hit*.8
 	if encounters.push_motion>0:
 		var push=sin(PI*encounters.push_motion/.32)
 		grip.position.z-=push*.38
@@ -922,7 +950,10 @@ func update_view():
 		z.rotation.x=minf(.42,float(z.get_meta("stun",0.0))*.8)-reach*.38
 		z.get_node("Left").rotation.x=1.28+reach*.67
 		z.get_node("Right").rotation.x=1.28+reach*.67
-		var shuffle=sin(clock*5+z.get_index())*.27
+		var shuffle=sin(clock*5+z.get_index())*.27 if z.get_meta("moving",false) else 0.0
+		z.rotation.z=.13*shuffle+minf(.21,z.get_meta("stun",0.0))
+		z.get_node("Left").rotation.x+=shuffle*.6
+		z.get_node("Right").rotation.x-=shuffle*.6
 		z.get_node("LegL").rotation.x=shuffle
 		z.get_node("LegR").rotation.x=-shuffle
 	treatment.animate(self)
@@ -937,7 +968,8 @@ func update_view():
 	cam.environment.fog_light_color=Color("414959").lerp(Color("b8b7a5"),daylight)
 	hud.text=" %02d:%02d    /    %s     •     Drewno %d     Obóz %d     Kapsle %d "%[int(hour),int(fmod(hour,1)*60),"FPP" if first else "TPP",wood,stash,economy.data.caps]
 	if sidearm: hud.text+="   /   %s  %d + %d"%["Pistolet" if firing else "Siekiera",magazine,reserve]
-	if showcase: hud.text+="   •   POKAZ   /   F4 Powrót"
+	if watch.alert: hud.text+="   •   OBRONA   /   Straż %d   •   Zabici %d"%[watch.guards.size(),watch.kills]
+	elif showcase: hud.text+="   •   F6 Atak na obóz   /   F4 Powrót"
 	elif safe>0 and not dead: hud.text+="   •   Osłona %d s"%ceili(safe)
 	hint.position=Vector2(22,614) if modal or dead else Vector2(359,627)
 	hint.custom_minimum_size=Vector2(515,68) if not modal else Vector2.ZERO

@@ -184,7 +184,13 @@ func _apply_hit(z: Node3D, damage: int, origin: Vector3) -> void:
 		z.position=next.clamp(Vector3(-24,0,-24),Vector3(24,0,24))
 	if z.get_meta("hp") <= 0:
 		_world.enemies.erase(z)
-		z.queue_free()
+		if _world.has_method("clear_path"):
+			var fall=z.create_tween().set_parallel()
+			fall.tween_property(z,"rotation:x",1.48,.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			fall.tween_property(z,"position:y",.21,.34)
+			fall.chain().tween_property(z,"scale",Vector3.ONE*.01,.36).set_delay(1.3)
+			fall.chain().tween_callback(z.queue_free)
+		else: z.queue_free()
 
 @rpc("any_peer", "call_remote", "reliable")
 func _hit(zid: int, damage: int) -> void:
@@ -231,6 +237,7 @@ func _horde(rows: Array) -> void:
 			_remote[id] = _world.enemies.back()
 			_remote[id].set_meta("host_id", id)
 		var enemy: Node3D = _remote[id]
+		enemy.set_meta("moving",enemy.position.distance_to(row[1])>.005)
 		enemy.position = row[1]
 		enemy.rotation.y = row[2]
 		enemy.set_meta("hp", row[3])
